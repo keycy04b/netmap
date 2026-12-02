@@ -240,6 +240,10 @@
                         <span><i style="background:#f59e0b"></i>Reservado</span>
                         <span><i style="background:#dc2626"></i>Dañado</span>
                     </div>
+                    <div class="medium-legend" aria-label="Leyenda de medios físicos">
+                        <span><i class="medium-swatch ethernet"></i>Ethernet: azul, línea continua</span>
+                        <span><i class="medium-swatch fiber"></i>Fibra óptica: rojo, línea discontinua</span>
+                    </div>
                     <div class="group-add-row"><button type="button" data-action="add-group">＋ Añadir otro grupo de puertos</button></div>
                     <div class="group-settings"></div>
                 </section>
