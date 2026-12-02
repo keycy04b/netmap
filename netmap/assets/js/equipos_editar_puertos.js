@@ -67,42 +67,12 @@
     form.elements.icono.value = item.icono || '';
     $('#editImageUrl').value = '';
     displayDeviceIcon(item.icono || item.ruta_icono || '');
-    $('#editImageSuggestions').hidden = true;
+
     $('#editImageMessage').textContent = '';
     updateEquipmentSummary();
     await loadPorts(true);
     originalFormSnapshot=captureFormSnapshot();
     originalDraftGroups=cloneDraftGroups(draftGroups);
-  }
-  async function loadEditImageSuggestions() {
-    const typeId = Number(form.elements.id_tipo_equipo.value);
-    const box = $('#editImageSuggestions');
-    if (!typeId) {
-      $('#editImageMessage').textContent = 'Selecciona primero el tipo de equipo.';
-      return;
-    }
-    box.hidden = false;
-    box.innerHTML = '<span class="muted">Cargando sugerencias…</span>';
-    try {
-      const response = await fetch(`api/gestionar_imagenes_sugeridas.php?tipo=${typeId}`, {
-        headers: {Accept:'application/json'}
-      });
-      const text = await response.text();
-      let result;
-      try { result = JSON.parse(text); }
-      catch { throw new Error(`El servidor devolvió una respuesta inválida (HTTP ${response.status}).`); }
-      if (!response.ok || result.estado === 'error') throw new Error(result.mensaje || 'No se pudieron cargar las sugerencias.');
-      const images = Array.isArray(result.imagenes) ? result.imagenes : [];
-      box.innerHTML = images.length ? images.map(image => `
-        <button type="button" data-suggested-icon="${esc(image.ruta_imagen)}" title="${esc(image.nombre_imagen)}">
-          <img src="${esc(image.ruta_imagen)}" alt="">
-          <span>${esc(image.nombre_imagen)}</span>
-        </button>`).join('') : '<span class="muted">No hay sugerencias para este tipo.</span>';
-      $('#editImageMessage').textContent = '';
-    } catch (error) {
-      box.innerHTML = `<span class="muted">${esc(error.message)}</span>`;
-      $('#editImageMessage').textContent = error.message;
-    }
   }
   async function uploadEditImage(file) {
     if (!file) return;
@@ -128,7 +98,7 @@
       $('#editImageUrl').value = '';
       displayDeviceIcon(result.ruta);
       $('#editImageMessage').textContent = result.mensaje || 'Imagen aplicada al equipo.';
-      $('#editImageSuggestions').hidden = true;
+
     } catch (error) {
       $('#editImageMessage').textContent = error.message;
     } finally {
@@ -147,7 +117,7 @@
     }
     form.elements.icono.value = value;
     displayDeviceIcon(value);
-    $('#editImageSuggestions').hidden = true;
+
     $('#editImageMessage').textContent = 'URL aplicada. Guarda los datos para conservarla.';
   }
   $('#chooseEditImage').addEventListener('click', () => $('#editIconFile').click());
@@ -185,27 +155,9 @@
     $('#editImageUrl').value = '';
     displayDeviceIcon(type.ruta_icono);
     $('#editImageMessage').textContent = 'Imagen predeterminada aplicada. Guarda los datos para conservarla.';
-    $('#editImageSuggestions').hidden = true;
+
   });
-  $('#toggleEditSuggestions').addEventListener('click', () => {
-    const box = $('#editImageSuggestions');
-    if (box.hidden) loadEditImageSuggestions();
-    else box.hidden = true;
-  });
-  $('#editImageSuggestions').addEventListener('click', event => {
-    const button = event.target.closest('[data-suggested-icon]');
-    if (!button) return;
-    const path = button.dataset.suggestedIcon;
-    form.elements.icono.value = path;
-    $('#editImageUrl').value = '';
-    displayDeviceIcon(path);
-    $('#editImageSuggestions').hidden = true;
-    $('#editImageMessage').textContent = 'Sugerencia aplicada. Guarda los datos para conservarla.';
-  });
-  form.elements.id_tipo_equipo.addEventListener('change', () => {
-    updateEquipmentSummary();
-    if (!$('#editImageSuggestions').hidden) loadEditImageSuggestions();
-  });
+  form.elements.id_tipo_equipo.addEventListener('change', updateEquipmentSummary);
   function populatePickerFilters(prefix,render) {
     const siteSelector=`#${prefix}SiteFilter`,floorSelector=`#${prefix}FloorFilter`,typeSelector=`#${prefix}TypeFilter`;
     const sites=new Map(),floors=new Map(),types=new Map();
