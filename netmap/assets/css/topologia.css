@@ -606,7 +606,7 @@
     cursor: pointer;
 }
 .topo-node-link-summary i { width: 14px; border-top: 2px solid #fb7185; }
-.topo-node-link-summary.fiber i { border-color: #38bdf8; }
+.topo-node-link-summary.fiber i { border-color: #EF4444; border-style: dashed; }
 .topo-node-link-summary:hover,
 .topo-node-link-summary.inspect-active { outline: 2px solid #facc15; }
 .topology-page.theme-light .topo-node-link-summary { background: #f1f5f9; color: #172033; border-color: #cbd5e1; }
