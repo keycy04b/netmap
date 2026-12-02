@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function responder(int $codigo, array $datos): never
 {
@@ -80,6 +81,8 @@ try {
     if ($eliminarEquipo->affected_rows !== 1) {
         throw new RuntimeException('No se pudo eliminar el equipo.');
     }
+
+    netmapAuditar($conexion, 'ELIMINACION', 'EQUIPO', $idEquipo, 'Equipo eliminado junto con ' . count($idsPuertos) . ' puertos y sus enlaces asociados.');
 
     $conexion->commit();
 
