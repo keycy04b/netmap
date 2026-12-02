@@ -34,6 +34,14 @@ $sqlEquipos = "
          FROM puertos pt
          WHERE pt.id_equipo = e.id_equipo) AS total_puertos,
         (SELECT COUNT(*)
+         FROM puertos pl
+         WHERE pl.id_equipo = e.id_equipo
+           AND UPPER(COALESCE(pl.alcance, 'LAN')) = 'LAN') AS puertos_lan,
+        (SELECT COUNT(*)
+         FROM puertos pw
+         WHERE pw.id_equipo = e.id_equipo
+           AND UPPER(COALESCE(pw.alcance, 'LAN')) = 'WAN') AS puertos_wan,
+        (SELECT COUNT(*)
          FROM puertos pt
          WHERE pt.id_equipo = e.id_equipo
            AND EXISTS (
@@ -88,7 +96,13 @@ if (!$resultEquipos) {
 $equipos = [];
 while ($row = $resultEquipos->fetch_assoc()) {
     $type = strtolower((string)($row['nombre_tipo'] ?? ''));
-    $icon = trim((string)($row['icono'] ?: $row['ruta_icono']));
+    $customIcon = trim((string)($row['icono'] ?? ''));
+    $defaultIcon = trim((string)($row['ruta_icono'] ?? ''));
+    $customIsUrl = (bool)preg_match('#^https?://#i', $customIcon);
+    $customExists = $customIcon !== '' && (
+        $customIsUrl || is_file(dirname(__DIR__) . '/' . ltrim($customIcon, '/'))
+    );
+    $icon = $customExists ? $customIcon : $defaultIcon;
     if ($icon === '') {
         if (strpos($type, 'comput') !== false) {
             $icon = 'assets/icons/computer.svg';
@@ -112,6 +126,8 @@ while ($row = $resultEquipos->fetch_assoc()) {
     $row['posicion_x'] = (float)$row['posicion_x'];
     $row['posicion_y'] = (float)$row['posicion_y'];
     $row['total_puertos'] = (int)$row['total_puertos'];
+    $row['puertos_lan'] = (int)$row['puertos_lan'];
+    $row['puertos_wan'] = (int)$row['puertos_wan'];
     $row['puertos_enlazados'] = (int)$row['puertos_enlazados'];
     $row['puertos_danados'] = (int)$row['puertos_danados'];
     $row['alcances_puertos'] = (string)($row['alcances_puertos'] ?? '');
