@@ -105,6 +105,7 @@ asort($tiposFiltro);
             <a href="topologia.php">Abrir topología</a>
             <a href="equipos_agregar.php">＋ Registrar equipo</a>
             <a href="equipos_lista.php">Ver inventario</a>
+            <a href="auditoria.php">Auditoría</a>
             <a href="ubicaciones.php">Administrar ubicaciones</a>
         </div>
     </section>
