@@ -30,7 +30,7 @@ SET time_zone = "+00:00";
 CREATE TABLE `enlaces` (
   `id_enlace` int(11) NOT NULL,
   `id_puerto_origen` int(11) NOT NULL,
-  `id_puerto_destino` int(11) NOT NULL,`velocidad_mbps` smallint(5) unsigned DEFAULT NULL,
+  `id_puerto_destino` int(11) NOT NULL,
   `estilo_linea` enum('DISCONTINUA','CONTINUA','PERSONALIZADO') NOT NULL DEFAULT 'DISCONTINUA',
   `color_linea` varchar(20) NOT NULL DEFAULT '#FF0000',
   `caracteristicas` text DEFAULT NULL,
@@ -171,8 +171,7 @@ CREATE TABLE `metricas_tiempo_real` (
 CREATE TABLE `pisos` (
   `id_piso` int(11) NOT NULL,
   `id_sede` int(11) NOT NULL,
-  `numero_piso` varchar(50) NOT NULL,
-  `observaciones` text DEFAULT NULL
+  `numero_piso` varchar(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -730,88 +729,13 @@ INSERT INTO `puertos` (`id_puerto`, `id_equipo`, `numero_puerto`, `etiqueta_puer
 -- Estructura de tabla para la tabla `registro_auditoria`
 --
 
-CREATE TABLE `roles` (
-  `id_rol` int(11) NOT NULL AUTO_INCREMENT,
-  `nombre_rol` varchar(60) NOT NULL,
-  `descripcion` varchar(255) DEFAULT NULL,
-  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id_rol`),
-  UNIQUE KEY `uq_roles_nombre` (`nombre_rol`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `permisos` (
-  `id_permiso` int(11) NOT NULL AUTO_INCREMENT,
-  `clave` varchar(100) NOT NULL,
-  `descripcion` varchar(255) NOT NULL,
-  PRIMARY KEY (`id_permiso`),
-  UNIQUE KEY `uq_permisos_clave` (`clave`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `roles_permisos` (
-  `id_rol` int(11) NOT NULL,
-  `id_permiso` int(11) NOT NULL,
-  PRIMARY KEY (`id_rol`, `id_permiso`),
-  KEY `idx_roles_permisos_permiso` (`id_permiso`),
-  CONSTRAINT `fk_roles_permisos_rol` FOREIGN KEY (`id_rol`) REFERENCES `roles` (`id_rol`) ON DELETE CASCADE,
-  CONSTRAINT `fk_roles_permisos_permiso` FOREIGN KEY (`id_permiso`) REFERENCES `permisos` (`id_permiso`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `usuarios` (
-  `id_usuario` int(11) NOT NULL AUTO_INCREMENT,
-  `id_rol` int(11) NOT NULL,
-  `nombre_usuario` varchar(80) NOT NULL,
-  `nombre_completo` varchar(150) NOT NULL,
-  `correo` varchar(160) DEFAULT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
-  `fecha_actualizacion` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id_usuario`),
-  UNIQUE KEY `uq_usuarios_nombre` (`nombre_usuario`),
-  UNIQUE KEY `uq_usuarios_correo` (`correo`),
-  KEY `idx_usuarios_rol` (`id_rol`),
-  CONSTRAINT `fk_usuarios_rol` FOREIGN KEY (`id_rol`) REFERENCES `roles` (`id_rol`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `roles` (`id_rol`, `nombre_rol`, `descripcion`) VALUES
-(1, 'administrador', 'Acceso completo a la administración de NetMap'),
-(2, 'operador', 'Registro y mantenimiento de equipos, puertos y enlaces'),
-(3, 'consulta', 'Acceso de solo lectura al inventario y la topología');
-
-INSERT INTO `permisos` (`id_permiso`, `clave`, `descripcion`) VALUES
-(1, 'equipos.ver', 'Consultar equipos e inventario'),
-(2, 'equipos.crear', 'Registrar equipos'),
-(3, 'equipos.editar', 'Modificar equipos y grupos de puertos'),
-(4, 'equipos.eliminar', 'Eliminar equipos'),
-(5, 'puertos.estado', 'Cambiar estados de puertos'),
-(6, 'enlaces.gestionar', 'Crear y eliminar enlaces'),
-(7, 'ubicaciones.gestionar', 'Administrar sedes y pisos'),
-(8, 'usuarios.gestionar', 'Administrar usuarios, roles y permisos'),
-(9, 'auditoria.ver', 'Consultar el historial de auditoría'),
-(10, 'topologia.ver', 'Consultar y organizar la topología');
-
-INSERT INTO `roles_permisos` (`id_rol`, `id_permiso`)
-SELECT 1, id_permiso FROM `permisos`;
-
-INSERT INTO `roles_permisos` (`id_rol`, `id_permiso`)
-SELECT 2, id_permiso FROM `permisos`
-WHERE `clave` IN ('equipos.ver','equipos.crear','equipos.editar','puertos.estado','enlaces.gestionar','topologia.ver');
-
-INSERT INTO `roles_permisos` (`id_rol`, `id_permiso`)
-SELECT 3, id_permiso FROM `permisos`
-WHERE `clave` IN ('equipos.ver','topologia.ver');
-
 CREATE TABLE `registro_auditoria` (
   `id_log` int(11) NOT NULL,
-  `id_usuario` int(11) DEFAULT NULL,
-  `usuario_nombre` varchar(120) DEFAULT NULL,
   `tipo_accion` enum('INSERCION','MODIFICACION','ELIMINACION') NOT NULL,
-  `entidad_afectada` enum('EQUIPO','PUERTO','ENLACE','SEDE','PISO','USUARIO','ROL') NOT NULL,
+  `entidad_afectada` enum('EQUIPO','PUERTO','ENLACE','SEDE','PISO') NOT NULL,
   `id_registro_afectado` int(11) NOT NULL,
   `descripcion_cambio` text NOT NULL,
-  `fecha_hora` timestamp NOT NULL DEFAULT current_timestamp(),
-  KEY `idx_registro_auditoria_usuario` (`id_usuario`),
-  CONSTRAINT `fk_registro_auditoria_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE SET NULL
+  `fecha_hora` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -920,31 +844,6 @@ ALTER TABLE `sedes`
 --
 ALTER TABLE `tipos_equipo`
   ADD PRIMARY KEY (`id_tipo_equipo`);
-
-CREATE TABLE `sugerencias_puertos` (
-  `id_sugerencia` int(11) NOT NULL AUTO_INCREMENT,
-  `id_tipo_equipo` int(11) NOT NULL,
-  `alcance` enum('LAN','WAN') NOT NULL DEFAULT 'LAN',
-  `medio` enum('UTP','FIBRA') NOT NULL DEFAULT 'UTP',
-  `cantidad` int(11) NOT NULL,
-  `secciones` int(11) NOT NULL DEFAULT 1,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id_sugerencia`),
-  UNIQUE KEY `uq_sugerencia_puertos` (`id_tipo_equipo`,`alcance`,`medio`,`cantidad`),
-  KEY `idx_sugerencias_puertos_tipo` (`id_tipo_equipo`),
-  CONSTRAINT `fk_sugerencias_puertos_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `sugerencias_imagenes_equipo` (
-  `id_imagen` int(11) NOT NULL AUTO_INCREMENT,
-  `id_tipo_equipo` int(11) NOT NULL,
-  `nombre_imagen` varchar(100) NOT NULL,
-  `ruta_imagen` varchar(255) NOT NULL,
-  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id_imagen`),
-  KEY `idx_sugerencias_imagenes_tipo` (`id_tipo_equipo`),
-  CONSTRAINT `fk_sugerencias_imagenes_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- AUTO_INCREMENT de las tablas volcadas
