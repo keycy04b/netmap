@@ -16,7 +16,7 @@ $datos = [
 ];
 
 // 1. Obtener Tipos de Equipo
-if ($res1 = $conexion->query("SELECT id_tipo_equipo, nombre_tipo FROM tipos_equipo")) {
+if ($res1 = $conexion->query("SELECT id_tipo_equipo, nombre_tipo, ruta_icono FROM tipos_equipo")) {
     $datos['tipos_equipo'] = $res1->fetch_all(MYSQLI_ASSOC);
     $res1->free();
 }
