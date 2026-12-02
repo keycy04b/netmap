@@ -1,9 +1,5 @@
 /* Capa de mejoras de NetMap. Se carga después de registro_visual.css. */
 :root {
-    --nm-fuchsia: #e83eaa;
-    --nm-fuchsia-soft: #fff0fa;
-    --nm-turquoise: #17bebb;
-    --nm-turquoise-soft: #e9fffd;
     --nm-ink: #172033;
     --nm-muted: #667085;
     --nm-border: #dce2ec;
