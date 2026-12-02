@@ -15,7 +15,7 @@ $sql = "SELECT p.id_puerto, p.numero_puerto, p.tipo_puerto, p.estado,
                     WHEN e.id_puerto_destino = p.id_puerto THEN e.id_puerto_origen
                     ELSE NULL END AS id_puerto_conectado,
                peer.id_equipo AS id_equipo_conectado,
-               e.estilo_linea, e.color_linea,
+               e.estilo_linea, e.color_linea, e.velocidad_mbps,
                EXISTS (SELECT 1 FROM enlaces ex WHERE ex.id_puerto_origen=p.id_puerto OR ex.id_puerto_destino=p.id_puerto) AS esta_enlazado
         FROM puertos p
         LEFT JOIN enlaces e ON e.id_puerto_origen = p.id_puerto OR e.id_puerto_destino = p.id_puerto
