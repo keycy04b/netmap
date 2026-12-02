@@ -875,8 +875,8 @@
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + mid + ' V ' + y2 + ' H ' + x2;
             }
             const fiber = String(link.medio_origen || '').toUpperCase().includes('FIBRA');
-            const color = fiber ? '#38bdf8' : '#fb7185';
-            const dash = fiber ? '' : ' stroke-dasharray="8 6"';
+            const color = fiber ? '#EF4444' : '#2563EB';
+            const dash = fiber ? ' stroke-dasharray="8 6"' : '';
             return '<path d="' + pathData +
                 '" fill="none" stroke="' + color + '" stroke-width="3"' + dash + '/>';
         }).join('');
