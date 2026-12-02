@@ -9,6 +9,15 @@ function responder(array $datos, int $codigo = 200): void {
     exit;
 }
 
+function primeraMayuscula(string $valor): string {
+    $valor = trim($valor);
+    if ($valor === '') return '';
+    if (function_exists('mb_substr') && function_exists('mb_strtoupper')) {
+        return mb_strtoupper(mb_substr($valor, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($valor, 1, null, 'UTF-8');
+    }
+    return strtoupper(substr($valor, 0, 1)) . substr($valor, 1);
+}
+
 function texto(string $campo, int $maximo): string {
     $valor = trim((string)($_POST[$campo] ?? ''));
     $longitud = function_exists('mb_strlen') ? mb_strlen($valor, 'UTF-8') : strlen($valor);
@@ -41,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 
     $resultado = $conexion->query(
-        "SELECT p.id_piso, p.id_sede, p.numero_piso,
+        "SELECT p.id_piso, p.id_sede, p.numero_piso, p.observaciones,
                 s.nombre_sede, COUNT(e.id_equipo) AS total_equipos
          FROM pisos p
          INNER JOIN sedes s ON s.id_sede = p.id_sede
@@ -69,7 +78,7 @@ $accion = (string)($_POST['accion'] ?? '');
 try {
     if ($accion === 'agregar_sede') {
         $nombre = texto('nombre_sede', 100);
-        $descripcion = trim((string)($_POST['descripcion'] ?? ''));
+        $descripcion = primeraMayuscula((string)($_POST['descripcion'] ?? ''));
         $stmt = $conexion->prepare("INSERT INTO sedes (nombre_sede, descripcion) VALUES (?, ?)");
         $stmt->bind_param('ss', $nombre, $descripcion);
         $stmt->execute();
@@ -110,13 +119,14 @@ try {
     if ($accion === 'agregar_piso') {
         $idSede = (int)($_POST['id_sede'] ?? 0);
         $numero = texto('numero_piso', 50);
+        $observaciones = primeraMayuscula((string)($_POST['observaciones'] ?? ''));
         if ($idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Selecciona una sede válida.'], 422);
         $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?)");
         $check->bind_param('is', $idSede, $numero);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ese piso ya existe en la sede seleccionada.'], 409);
-        $stmt = $conexion->prepare("INSERT INTO pisos (id_sede, numero_piso) VALUES (?, ?)");
-        $stmt->bind_param('is', $idSede, $numero);
+        $stmt = $conexion->prepare("INSERT INTO pisos (id_sede, numero_piso, observaciones) VALUES (?, ?, ?)");
+        $stmt->bind_param('iss', $idSede, $numero, $observaciones);
         $stmt->execute();
         responder(['estado' => 'ok', 'mensaje' => 'Piso agregado correctamente.', 'id' => $conexion->insert_id]);
     }
@@ -125,13 +135,14 @@ try {
         $id = (int)($_POST['id_piso'] ?? 0);
         $idSede = (int)($_POST['id_sede'] ?? 0);
         $numero = texto('numero_piso', 50);
+        $observaciones = primeraMayuscula((string)($_POST['observaciones'] ?? ''));
         if ($id < 1 || $idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Piso o sede no válidos.'], 422);
         $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?) AND id_piso <> ?");
         $check->bind_param('isi', $idSede, $numero, $id);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ya existe ese nombre de piso en la sede.'], 409);
-        $stmt = $conexion->prepare("UPDATE pisos SET id_sede = ?, numero_piso = ? WHERE id_piso = ?");
-        $stmt->bind_param('isi', $idSede, $numero, $id);
+        $stmt = $conexion->prepare("UPDATE pisos SET id_sede = ?, numero_piso = ?, observaciones = ? WHERE id_piso = ?");
+        $stmt->bind_param('issi', $idSede, $numero, $observaciones, $id);
         $stmt->execute();
         responder(['estado' => 'ok', 'mensaje' => 'Piso actualizado correctamente.']);
     }
