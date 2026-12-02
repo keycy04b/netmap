@@ -205,12 +205,12 @@
                                 
                             </div>
                             <div class="icon-suggestions" aria-label="Iconos sugeridos">
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/switch.svg" title="Switch"><img src="assets/icons/switch.svg" alt="Switch" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/computer.svg" title="Computadora"><img src="assets/icons/computer.svg" alt="Computadora" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/router.svg" title="Router"><img src="assets/icons/router.svg" alt="Router" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/server.svg" title="Servidor"><img src="assets/icons/server.svg" alt="Servidor" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/network.svg" title="Transporte"><img src="assets/icons/network.svg" alt="Transporte" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/phone.svg" title="Teléfono IP"><img src="assets/icons/phone.svg" alt="Teléfono IP" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/switch.png" title="Switch"><img src="assets/icons/switch.png" alt="Switch" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/pc.png" title="Computadora"><img src="assets/icons/pc.png" alt="Computadora" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/router.png" title="Router"><img src="assets/icons/router.png" alt="Router" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/server.png" title="Servidor"><img src="assets/icons/server.png" alt="Servidor" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/transport.png" title="Transporte"><img src="assets/icons/transport.png" alt="Transporte" onerror="this.style.display='none'"></button>
+                                <button class="icon-suggestion" type="button" data-icon="assets/icons/phone.png" title="Teléfono IP"><img src="assets/icons/phone.png" alt="Teléfono IP" onerror="this.style.display='none'"></button>
                             </div>
                             <div class="icon-url-row">
                                 <input class="icon-url" type="url" placeholder="Pega una URL web o una ruta local (assets/icons/mi-icono.png)" aria-label="URL o ruta del icono">
@@ -372,15 +372,9 @@
     }
 
     function suggestedIcon(card) {
-        const typeSelect = $('[name="id_tipo_equipo"]', card);
-        const type = typeSelect?.selectedOptions[0]?.textContent.toLowerCase() || '';
-        if (type.includes('switch') || type.includes('swiche') || type.includes('conmutador')) return 'assets/icons/switch.svg';
-        if (type.includes('comput') || type.includes('pc')) return 'assets/icons/computer.svg';
-        if (type.includes('router') || type.includes('enrut')) return 'assets/icons/router.svg';
-        if (type.includes('servidor')) return 'assets/icons/server.svg';
-        if (type.includes('teléfono') || type.includes('telefono') || type.includes('ip')) return 'assets/icons/phone.svg';
-        if (type.includes('transporte')) return 'assets/icons/network.svg';
-        return '';
+        const typeId = Number($('[name="id_tipo_equipo"]', card)?.value || 0);
+        const type = catalogos.tipos_equipo.find(item => Number(item.id_tipo_equipo) === typeId);
+        return String(type?.ruta_icono || '').trim();
     }
 
     function setIcon(card, src, mode = 'custom') {
