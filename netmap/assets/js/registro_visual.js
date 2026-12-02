@@ -803,7 +803,7 @@
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
             path.setAttribute('class', `saved-link-line ${String(port.dataset.linkStyle).toUpperCase() === 'CONTINUA' ? 'is-solid' : 'is-dashed'}`);
-            path.setAttribute('stroke', /^#[0-9a-f]{3,8}$/i.test(port.dataset.linkColor || '') ? port.dataset.linkColor : (String(port.dataset.medium).toUpperCase().includes('FIBRA') ? '#2563eb' : '#e11d48'));
+            path.setAttribute('stroke', /^#[0-9a-f]{3,8}$/i.test(port.dataset.linkColor || '') ? port.dataset.linkColor : (String(port.dataset.medium).toUpperCase().includes('FIBRA') ? '#EF4444' : '#2563EB'));
             svg.appendChild(path);
         });
         if (svg.childElementCount) box.prepend(svg);
