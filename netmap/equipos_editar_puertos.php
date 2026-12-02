@@ -175,8 +175,8 @@ $conexion->close();
             </div>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Puerto</th><th>Tipo</th><th>Alcance</th><th>Medio físico</th><th>Estado</th><th>Equipo destino</th><th>Puerto destino</th><th>Creación</th><th>Actualización</th><th>Acciones</th></tr></thead>
-                    <tbody id="portsBody"><tr><td colspan="10">Selecciona un equipo.</td></tr></tbody>
+                    <thead><tr><th>Puerto</th><th>Tipo</th><th>Alcance</th><th>Medio físico</th><th>Estado</th><th>Equipo destino</th><th>Puerto destino</th><th>Velocidad</th><th>Creación</th><th>Actualización</th><th>Acciones</th></tr></thead>
+                    <tbody id="portsBody"><tr><td colspan="11">Selecciona un equipo.</td></tr></tbody>
                 </table>
             </div>
         </section>
