@@ -188,12 +188,13 @@
 }
 
 .map-links path.fiber {
-    stroke: #38bdf8;
+    stroke: #EF4444;
+    stroke-dasharray: 8 6;
 }
 
 .map-links path.ethernet {
-    stroke: #fb7185;
-    stroke-dasharray: 8 6;
+    stroke: #2563EB;
+    stroke-dasharray: none;
 }
 
 .map-links text {
@@ -345,8 +346,8 @@
     border-top: 3px solid;
 }
 
-.legend-line.fiber { border-color: #38bdf8; }
-.legend-line.ethernet { border-color: #fb7185; border-top-style: dashed; }
+.legend-line.fiber { border-color: #EF4444; border-top-style: dashed; }
+.legend-line.ethernet { border-color: #2563EB; border-top-style: solid; }
 
 .legend-dot {
     width: 9px;
