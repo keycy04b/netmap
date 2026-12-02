@@ -57,21 +57,6 @@
         };
     }
 
-    function suggestedPortCounts(card) {
-        const typeName = $('[name="id_tipo_equipo"]', card)?.selectedOptions[0]?.textContent || '';
-        let counts = [8, 16, 24, 48];
-        if (/computador|computadora|pc|laptop|portátil|estación/i.test(typeName)) counts = [1, 2, 3, 4];
-        else if (/router|enrutador/i.test(typeName)) counts = [4, 8, 12, 16];
-        else if (/servidor/i.test(typeName)) counts = [2, 4, 6, 8];
-        const current = getGroups(card)[0] || {alcance:'LAN',medio:'UTP'};
-        return counts.map(cantidad => ({
-            cantidad,
-            secciones: cantidad < 12 ? 1 : Math.ceil(cantidad / 12),
-            alcance: current.alcance,
-            medio: current.medio
-        }));
-    }
-
     function titleCaseFirst(value) {
         const text = String(value ?? '').trim();
         if (!text) return '';
@@ -289,8 +274,7 @@
             </section>`;
         }).join('');
         $('.groups', card).innerHTML = visualGroups;
-        const presets = suggestedPortCounts(card);
-        $('.group-settings', card).innerHTML = `<div class="port-presets"><strong>Sugerencias de puertos para este equipo:</strong><div>${presets.map(preset => `<button type="button" data-action="preset-ports" data-count="${preset.cantidad}" data-sections="${preset.secciones}" data-reach="${esc(preset.alcance)}" data-medium="${esc(preset.medio)}" title="${esc(preset.alcance)} · ${esc(preset.medio)} · ${preset.secciones} sección(es)">${preset.cantidad} · ${preset.medio === 'FIBRA' ? 'Fibra' : 'UTP'} · ${preset.alcance}</button>`).join('')}</div></div>` + groups.map((group, index) => `
+        $('.group-settings', card).innerHTML = groups.map((group, index) => `
             <div class="group-settings-item" data-settings-group="${index}">
                 <div class="group-settings-head">
                     <strong>Grupo ${index + 1} · ${group.medio === 'FIBRA' ? 'Fibra óptica' : 'Ethernet / UTP'}</strong>
