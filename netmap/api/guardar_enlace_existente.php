@@ -57,8 +57,8 @@ try {
         throw new RuntimeException('Los medios físicos no coinciden.');
     }
 
-    $style = $mediumA === 'FIBRA' ? 'CONTINUA' : 'DISCONTINUA';
-    $color = $mediumA === 'FIBRA' ? '#2563EB' : '#EF4444';
+    $style = $mediumA === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
+    $color = $mediumA === 'FIBRA' ? '#EF4444' : '#2563EB';
     $insert = $conexion->prepare(
         "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, observaciones)
          VALUES (?, ?, ?, ?, 'Enlace creado desde el editor de equipos')"
