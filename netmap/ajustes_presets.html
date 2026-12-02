@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetMap · Presets e imágenes sugeridas</title>
+<link rel="stylesheet" href="assets/css/netmap_global.css">
+<link rel="stylesheet" href="assets/css/ajustes_presets.css">
+<script src="assets/js/netmap_global.js" defer></script>
+<script src="assets/js/gestionar_presets.js" defer></script>
+</head>
+<body>
+<header><strong>NetMap</strong><span>Administración de presets e imágenes sugeridas</span><a href="equipos_agregar.php">Volver al registro</a></header>
+<main class="settings-page">
+    <h1>Presets e imágenes sugeridas</h1>
+    <p class="muted">Administra puertos recomendados e imágenes predeterminadas o personalizadas por tipo de equipo.</p>
+
+    <section class="panel">
+        <h2>Tipos de equipo</h2>
+        <form id="typeForm" class="type-form">
+            <label>Nombre del tipo<input name="nombre_tipo" maxlength="100" required placeholder="Ej. Punto de acceso"></label>
+            <label>Ruta del icono predeterminado<input name="ruta_icono" maxlength="255" placeholder="assets/icons/access-point.svg"></label>
+            <button type="submit">Agregar tipo</button>
+        </form>
+        <div id="typeRows" class="card-grid" aria-live="polite"><p class="muted">Cargando tipos…</p></div>
+        <p id="typeMessage" class="notice" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Agregar o actualizar sugerencia de puertos</h2>
+        <form id="presetForm" class="preset-form">
+            <label>Tipo de equipo<select name="id_tipo_equipo" required><option value="">Cargando tipos…</option></select></label>
+            <label>Alcance<select name="alcance"><option>LAN</option><option>WAN</option></select></label>
+            <label>Medio<select name="medio"><option value="UTP">Ethernet / UTP</option><option value="FIBRA">Fibra óptica</option></select></label>
+            <label>Cantidad<input name="cantidad" type="number" min="1" max="512" value="24" required></label>
+            <label>Secciones<input name="secciones" type="number" min="1" max="512" value="2" required></label>
+            <button type="submit">Guardar preset</button>
+        </form>
+        <p id="presetMessage" class="notice" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Presets configurados</h2>
+        <div id="presetRows" class="card-grid" aria-live="polite"><p class="muted">Cargando presets…</p></div>
+    </section>
+
+    <section class="panel">
+        <h2>Imágenes personalizadas por tipo</h2>
+        <p class="muted">Las imágenes se mostrarán en el botón «Sugerencias» al registrar un equipo del tipo correspondiente.</p>
+        <form id="imageForm" class="image-form">
+            <label>Tipo de equipo<select name="id_tipo_equipo" required><option value="">Cargando tipos…</option></select></label>
+            <label>Nombre de la imagen<input name="nombre_imagen" maxlength="100" placeholder="Ej. Switch de 24 puertos"></label>
+            <div class="image-url-row">
+                <label for="imageUrl">URL de imagen<input id="imageUrl" type="text" inputmode="url" autocomplete="url" placeholder="https://ejemplo.com/imagen.png"></label>
+                <button type="button" id="applyImageUrl">Usar URL</button>
+            </div>
+            <div class="image-drop" id="imageDrop" tabindex="0" role="group" aria-label="Selecciona, pega o arrastra una imagen">
+                <strong>Pega, selecciona o arrastra una imagen</strong>
+                <span>Formatos PNG, JPG, WEBP o GIF · máximo 3 MB. También puedes pegar una URL.</span>
+                <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                <button type="button" id="chooseImage">Abrir carpeta</button>
+                <img id="imagePreview" alt="Vista previa de la imagen" hidden>
+            </div>
+            <button type="submit" id="saveImage" disabled>Guardar imagen sugerida</button>
+        </form>
+        <p id="imageMessage" class="notice" aria-live="polite"></p>
+        <div id="imageRows" class="card-grid" aria-live="polite"><p class="muted">Cargando imágenes…</p></div>
+    </section>
+</main>
+</body>
+</html>
