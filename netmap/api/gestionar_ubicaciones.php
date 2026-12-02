@@ -88,7 +88,7 @@ try {
     if ($accion === 'editar_sede') {
         $id = (int)($_POST['id_sede'] ?? 0);
         $nombre = texto('nombre_sede', 100);
-        $descripcion = trim((string)($_POST['descripcion'] ?? ''));
+        $descripcion = primeraMayuscula((string)($_POST['descripcion'] ?? ''));
         if ($id < 1) responder(['estado' => 'error', 'mensaje' => 'Sede no válida.'], 422);
         $stmt = $conexion->prepare("UPDATE sedes SET nombre_sede = ?, descripcion = ? WHERE id_sede = ?");
         $stmt->bind_param('ssi', $nombre, $descripcion, $id);
