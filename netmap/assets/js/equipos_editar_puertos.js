@@ -333,7 +333,7 @@
   function renderPortGroupEditor(){
     const container=$('#portGroupsEditor');
     container.innerHTML=`<div class="port-groups-list">${draftGroups.map((group,index)=>`
-      <section class="port-group-edit" data-group-id="${esc(group.id)}">
+      <section class="port-group-edit medium-${group.medio==='FIBRA'?'fiber':'utp'}" data-group-id="${esc(group.id)}">
         <div class="port-group-edit-head"><strong>Grupo ${index+1} · ${group.medio==='FIBRA'?'Fibra óptica':'Ethernet / UTP'}</strong><button type="button" data-action="remove-group" data-group-id="${esc(group.id)}" ${draftGroups.length===1?'disabled':''}>Eliminar grupo</button></div>
         <div class="port-group-fields">
           <label>Alcance<select data-action="group-field" data-field="alcance" data-group-id="${esc(group.id)}"><option value="LAN" ${group.alcance==='LAN'?'selected':''}>LAN</option><option value="WAN" ${group.alcance==='WAN'?'selected':''}>WAN</option></select></label>
@@ -351,6 +351,8 @@
       draftGroups.forEach((group,index)=>{
         const card=$(`#portGroupsEditor [data-group-id="${group.id}"]`);
         if(!card)return;
+        card.classList.toggle('medium-fiber', group.medio === 'FIBRA');
+        card.classList.toggle('medium-utp', group.medio !== 'FIBRA');
         card.querySelector('.port-group-edit-head strong').textContent=`Grupo ${index+1} · ${group.medio==='FIBRA'?'Fibra óptica':'Ethernet / UTP'}`;
         const sections=card.querySelector('[data-field="secciones"]');
         sections.max=String(group.cantidad);
