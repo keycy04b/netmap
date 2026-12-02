@@ -171,7 +171,8 @@ CREATE TABLE `metricas_tiempo_real` (
 CREATE TABLE `pisos` (
   `id_piso` int(11) NOT NULL,
   `id_sede` int(11) NOT NULL,
-  `numero_piso` varchar(50) NOT NULL
+  `numero_piso` varchar(50) NOT NULL,
+  `observaciones` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
