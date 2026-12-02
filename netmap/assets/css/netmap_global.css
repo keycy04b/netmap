@@ -347,11 +347,15 @@ html.netmap-dark .equipo-sub { color:#a5b2c5!important; }
     opacity: 1;
 }
 .device-card .port > span { color: #f8fafc !important; }
+#miniPorts .group.medium-utp,
+.port-group-edit.medium-utp,
 .device-image .mini-group.medium-utp,
 .target-port-groups .mini-group.medium-utp {
     border-color: #2563EB !important;
     box-shadow: 0 0 0 1px #2563EB, 0 0 13px 3px #2563EB55;
 }
+#miniPorts .group.medium-fiber,
+.port-group-edit.medium-fiber,
 .device-image .mini-group.medium-fiber,
 .target-port-groups .mini-group.medium-fiber {
     border-color: #EF4444 !important;
