@@ -18,7 +18,6 @@
     };
 
     let catalogos = { tipos_equipo: [], sedes: [], pisos: [] };
-    let presetsPorTipo = {};
     let nextId = 1;
     let dirty = false;
     let joint = false;
@@ -29,7 +28,6 @@
     let pendingSource = null;
     let pendingExistingSource = null;
     let forcedExistingMedium = 'any';
-    let suggestionTargetCardId = null;
     let activeIconCard = null;
     let links = [];
     let toastTimer = null;
@@ -61,16 +59,6 @@
 
     function suggestedPortCounts(card) {
         const typeName = $('[name="id_tipo_equipo"]', card)?.selectedOptions[0]?.textContent || '';
-        const typeId = $('[name="id_tipo_equipo"]', card)?.value;
-        const configured = presetsPorTipo[typeId] || [];
-        if (configured.length) {
-            return configured.map(item => ({
-                cantidad: Number(item.cantidad),
-                secciones: Number(item.secciones),
-                alcance: item.alcance,
-                medio: item.medio
-            }));
-        }
         let counts = [8, 16, 24, 48];
         if (/computador|computadora|pc|laptop|portátil|estación/i.test(typeName)) counts = [1, 2, 3, 4];
         else if (/router|enrutador/i.test(typeName)) counts = [4, 8, 12, 16];
@@ -113,17 +101,6 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             catalogos = await response.json();
             if (!Array.isArray(catalogos.tipos_equipo)) throw new Error(catalogos.mensaje || 'Respuesta de catálogos inválida.');
-            try {
-                const presetResponse = await fetch('api/gestionar_presets_puertos.php', {headers:{Accept:'application/json'}});
-                if (presetResponse.ok) {
-                    const presetData = await presetResponse.json();
-                    (presetData.presets || []).filter(item => Number(item.activo) === 1).forEach(item => {
-                        (presetsPorTipo[item.id_tipo_equipo] ||= []).push(item);
-                    });
-                }
-            } catch (presetError) {
-                console.warn('Se usarán sugerencias predeterminadas: ', presetError);
-            }
             $('#existingSite').insertAdjacentHTML('beforeend', options(catalogos.sedes || [], 'id_sede', 'nombre_sede'));
             $('#existingFloor').insertAdjacentHTML('beforeend', options(catalogos.pisos || [], 'id_piso', 'numero_piso'));
             addCard();
@@ -201,16 +178,7 @@
                             <div class="icon-actions">
                                 <button type="button" data-action="use-suggestion">Predeterminado</button>
                                 <button type="button" data-action="upload-icon">Subir archivo</button>
-                                <button type="button" data-action="open-suggestions">Sugerencias</button>
                                 
-                            </div>
-                            <div class="icon-suggestions" aria-label="Iconos sugeridos">
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/switch.png" title="Switch"><img src="assets/icons/switch.png" alt="Switch" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/pc.png" title="Computadora"><img src="assets/icons/pc.png" alt="Computadora" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/router.png" title="Router"><img src="assets/icons/router.png" alt="Router" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/server.png" title="Servidor"><img src="assets/icons/server.png" alt="Servidor" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/transport.png" title="Transporte"><img src="assets/icons/transport.png" alt="Transporte" onerror="this.style.display='none'"></button>
-                                <button class="icon-suggestion" type="button" data-icon="assets/icons/phone.png" title="Teléfono IP"><img src="assets/icons/phone.png" alt="Teléfono IP" onerror="this.style.display='none'"></button>
                             </div>
                             <div class="icon-url-row">
                                 <input class="icon-url" type="url" placeholder="Pega una URL web o una ruta local (assets/icons/mi-icono.png)" aria-label="URL o ruta del icono">
@@ -1055,16 +1023,6 @@
             $('.icon-file', card).click();
         } else if (action === 'upload-icon') {
             $('.icon-file', card).click();
-        } else if (action === 'open-suggestions') {
-            suggestionTargetCardId = Number(card.dataset.id);
-            const typeId = $('[name="id_tipo_equipo"]', card).value;
-            const frame = $('#suggestionsFrame');
-            frame.onload = () => {
-                frame.contentDocument.documentElement.classList.toggle('netmap-dark', document.documentElement.classList.contains('netmap-dark'));
-            };
-            frame.src = 'sugerencias_imagenes.php' + (typeId ? '?tipo=' + encodeURIComponent(typeId) : '');
-            $('#suggestionsOverlay').hidden = false;
-            document.body.classList.add('modal-open');
         } else if (action === 'use-suggestion') {
             const icon = suggestedIcon(card);
             if (!icon) {
@@ -1166,22 +1124,6 @@
     });
     $('#scrollToPorts').addEventListener('click', () => $('#existingPanel').scrollIntoView({behavior:'smooth',block:'start'}));
     $('#scrollToEditor').addEventListener('click', () => $('#contenedor-tarjetas').scrollIntoView({behavior:'smooth',block:'start'}));
-    $('#closeSuggestions').addEventListener('click', () => {
-        $('#suggestionsOverlay').hidden = true;
-        document.body.classList.remove('modal-open');
-        $('#suggestionsFrame').src = 'about:blank';
-    });
-    $('#suggestionsOverlay').addEventListener('click', event => {
-        if (event.target === $('#suggestionsOverlay')) $('#closeSuggestions').click();
-    });
-    window.addEventListener('message', event => {
-        if (event.origin !== window.location.origin || event.data?.type !== 'netmap:image-suggestion-selected') return;
-        const card = $(`.device-card[data-id="${Number(suggestionTargetCardId)}"]`);
-        if (!card || !event.data.icon) return;
-        setIcon(card, event.data.icon, 'suggestion');
-        $('#closeSuggestions').click();
-    });
-
     $('#form-lote').addEventListener('submit', async event => {
         event.preventDefault();
         const cards = Array.from(document.querySelectorAll('.device-card'));
