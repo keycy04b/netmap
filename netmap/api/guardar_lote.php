@@ -230,8 +230,8 @@ try {
         if (($originMedium === 'FIBRA') !== ($destinationMedium === 'FIBRA')) {
             throw new RuntimeException('Enlace incompatible: no se puede conectar directamente Ethernet/UTP con fibra óptica.');
         }
-        $lineStyle = $originMedium === 'FIBRA' ? 'CONTINUA' : 'DISCONTINUA';
-        $lineColor = $originMedium === 'FIBRA' ? '#2563EB' : '#EF4444';
+        $lineStyle = $originMedium === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
+        $lineColor = $originMedium === 'FIBRA' ? '#EF4444' : '#2563EB';
         $insertLink->bind_param('iiss', $originId, $destinationId, $lineStyle, $lineColor);
         if (!$insertLink->execute()) {
             throw new RuntimeException('Error guardando el enlace: ' . $insertLink->error);
