@@ -2,6 +2,7 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function responder(int $codigo, array $datos): never
 {
@@ -40,6 +41,7 @@ try {
     $eliminar = $conexion->prepare('DELETE FROM enlaces WHERE id_enlace = ?');
     $eliminar->bind_param('i', $idEnlace);
     $eliminar->execute();
+    netmapAuditar($conexion, 'ELIMINACION', 'ENLACE', $idEnlace, 'Enlace eliminado entre los puertos ' . $enlace['id_puerto_origen'] . ' y ' . $enlace['id_puerto_destino'] . '.');
 
     $liberar = $conexion->prepare(
         "UPDATE puertos SET estado = 'DISPONIBLE'
