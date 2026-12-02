@@ -197,3 +197,40 @@ html.netmap-dark .suggestions-dialog-head button { background: #203650; color: #
     .suggestions-overlay { padding: 0; }
     .suggestions-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
 }
+
+
+.medium-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    color: #334155;
+    font-size: 10px;
+}
+.medium-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.medium-swatch {
+    display: inline-block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 4px;
+    border-radius: 3px;
+}
+.medium-swatch.ethernet { background: #2563EB; }
+.medium-swatch.fiber {
+    height: 0;
+    border-top: 3px dashed #EF4444;
+}
+.netmap-dark .medium-legend {
+    border-color: #334155;
+    background: #111d30;
+    color: #e2e8f0;
+}
