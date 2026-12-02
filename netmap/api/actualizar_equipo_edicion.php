@@ -2,6 +2,7 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function respuestaEdicion(int $codigo, array $datos): never
 {
@@ -185,6 +186,7 @@ try {
             if (!isset($enlacesAfectados[$idEnlace])) continue;
             $eliminarEnlace->bind_param('i', $idEnlace);
             $eliminarEnlace->execute();
+            netmapAuditar($conexion, 'ELIMINACION', 'ENLACE', $idEnlace, 'Enlace eliminado durante la reconfiguración del equipo ' . $idEquipo . '.');
             foreach ([(int)$enlace['id_puerto_origen'], (int)$enlace['id_puerto_destino']] as $idPuerto) {
                 $liberarPuerto->bind_param('iii', $idPuerto, $idPuerto, $idPuerto);
                 $liberarPuerto->execute();
@@ -243,6 +245,7 @@ try {
         $tipo, $piso, $totalPuertos, $idEquipo
     );
     $actualizarEquipo->execute();
+    netmapAuditar($conexion, 'MODIFICACION', 'EQUIPO', $idEquipo, 'Datos del equipo y configuración de ' . $totalPuertos . ' puertos actualizados.');
     $conexion->commit();
 
     respuestaEdicion(200, [
