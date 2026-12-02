@@ -150,8 +150,8 @@
             font-size: .75rem;
             font-weight: 700;
         }
-        .media-tag.ethernet { color: #be185d; background: #fce7f3; }
-        .media-tag.fiber { color: #0e7490; background: #cffafe; }
+        .media-tag.ethernet { color: #1d4ed8; background: #dbeafe; }
+        .media-tag.fiber { color: #b91c1c; background: #fee2e2; }
         .linked-device { color: #16865c; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
         .linked-device:hover { color: #0f5f40; }
        
