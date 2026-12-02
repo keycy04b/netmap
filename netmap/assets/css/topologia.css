@@ -610,3 +610,51 @@
 .topo-node-link-summary:hover,
 .topo-node-link-summary.inspect-active { outline: 2px solid #facc15; }
 .topology-page.theme-light .topo-node-link-summary { background: #f1f5f9; color: #172033; border-color: #cbd5e1; }
+
+
+/* Vista compacta solicitada: iconos y enlaces, sin tarjetas permanentes. */
+.topo-node {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    min-height: 76px;
+    padding: 5px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.topo-node:hover,
+.topo-node.is-dragging {
+    border-color: transparent;
+    background: rgba(17, 29, 48, .55);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, .35), 0 0 20px rgba(56, 189, 248, .15);
+}
+
+.topo-node-visual {
+    width: 66px;
+    height: 66px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+}
+
+.topo-node-visual img {
+    width: 58px;
+    height: 58px;
+}
+
+.topo-node-copy,
+.topo-node-meta,
+.topo-node-capabilities,
+.topo-node-link-summaries {
+    display: none !important;
+}
+
+/* Las etiquetas permanentes de los enlaces se sustituyen por inspectores al pasar el cursor. */
+.map-links text {
+    display: none;
+}
