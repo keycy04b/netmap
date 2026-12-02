@@ -542,7 +542,18 @@
             toast('Ese enlace ya está preparado.');
             return;
         }
-        links.push({ source, destination });
+        const speedInput = window.prompt(
+            'Velocidad del enlace en Mbps. Opciones: 10, 100 o 1000.',
+            '1000'
+        );
+        if (speedInput === null) return;
+        const speed = Number(String(speedInput).trim());
+        if (![10, 100, 1000].includes(speed)) {
+            toast('Velocidad inválida. Selecciona 10, 100 o 1000 Mbps.');
+            return;
+        }
+
+        links.push({ source, destination, velocidad_mbps: speed });
         pendingSource = null;
         pendingExistingSource = null;
         $$('.port.selected').forEach(port => port.classList.remove('selected'));
@@ -1226,7 +1237,8 @@
                 : { tipo: 'existente', id_puerto: link.source.portId },
             destino: link.destination.kind === 'new'
                 ? { tipo: 'nuevo', client_id: link.destination.cardId, grupo: link.destination.group, puerto: link.destination.port }
-                : { tipo: 'existente', id_puerto: link.destination.portId }
+                : { tipo: 'existente', id_puerto: link.destination.portId },
+            velocidad_mbps: link.velocidad_mbps
         }));
 
         const saveButton = $('#btnSave');
