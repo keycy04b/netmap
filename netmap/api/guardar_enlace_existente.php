@@ -2,6 +2,7 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function responder(int $status, array $data): never
 {
@@ -69,6 +70,8 @@ try {
     );
     $insert->bind_param('iiiss', $originId, $destinationId, $speed, $style, $color);
     $insert->execute();
+    netmapAuditar($conexion, 'INSERCION', 'ENLACE', (int)$insert->insert_id,
+        'Enlace creado entre los puertos ' . $originId . ' y ' . $destinationId . ' a ' . $speed . ' Mbps.');
 
     $update = $conexion->prepare("UPDATE puertos SET estado='NO_DISPONIBLE' WHERE id_puerto IN (?, ?)");
     $update->bind_param('ii', $originId, $destinationId);
