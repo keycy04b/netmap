@@ -11,7 +11,6 @@ $modoInsertado = isset($_GET['embed']) && $_GET['embed'] === '1';
     <link rel="stylesheet" href="assets/css/registro_visual.css">
     <link rel="stylesheet" href="assets/css/registro_visual_mejoras.css">
     <link rel="stylesheet" href="assets/css/registro_visual_ajustes_fase2.css">
-    <link rel="stylesheet" href="assets/css/ajustes_sugerencias.css">
     <link rel="stylesheet" href="assets/css/ajustes_fase_siguiente.css">
     <link rel="stylesheet" href="assets/css/netmap_global.css">
     <script src="assets/js/netmap_global.js" defer></script>
@@ -87,15 +86,6 @@ $modoInsertado = isset($_GET['embed']) && $_GET['embed'] === '1';
     <button type="button" id="floatStateMode" data-action="state-mode">● Cambiar estado</button>
     <button type="button" id="floatExistingPair">⇄ Enlazar existentes</button>
 </nav>
-<div class="suggestions-overlay" id="suggestionsOverlay" hidden>
-    <section class="suggestions-dialog" role="dialog" aria-modal="true" aria-labelledby="suggestionsTitle">
-        <header class="suggestions-dialog-head">
-            <div><strong id="suggestionsTitle">Sugerencias de imágenes</strong><span>Selecciona una imagen para este equipo.</span></div>
-            <button type="button" id="closeSuggestions" aria-label="Cerrar sugerencias">×</button>
-        </header>
-        <iframe id="suggestionsFrame" title="Sugerencias personalizadas de imágenes" src="about:blank"></iframe>
-    </section>
-</div>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
