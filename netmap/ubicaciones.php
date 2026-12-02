@@ -48,7 +48,7 @@ $conexion->close();
             <form id="siteForm">
                 <input type="hidden" name="id_sede">
                 <label>Nombre de la sede<input name="nombre_sede" maxlength="100" required placeholder="Ej. Sede Central"></label>
-                <label>Descripción (opcional)<textarea name="descripcion" rows="3" placeholder="Información de la ubicación"></textarea></label>
+                <label>Observación adicional (opcional)<textarea name="descripcion" rows="3" placeholder="Información adicional de la sede"></textarea></label>
                 <div class="form-actions"><button type="submit">Guardar sede</button><button type="button" id="cancelSiteEdit" hidden>Cancelar</button></div>
             </form>
             <div class="list" id="sitesList"></div>
@@ -59,6 +59,7 @@ $conexion->close();
                 <input type="hidden" name="id_piso">
                 <label>Sede<select name="id_sede" required><option value="">Selecciona una sede…</option></select></label>
                 <label>Nombre o número del piso<input name="numero_piso" maxlength="50" required placeholder="Ej. Planta baja, Piso 1"></label>
+                <label>Observación adicional (opcional)<textarea name="observaciones" rows="3" placeholder="Información adicional del piso"></textarea></label>
                 <div class="form-actions"><button type="submit">Guardar piso</button><button type="button" id="cancelFloorEdit" hidden>Cancelar</button></div>
             </form>
             <div class="list" id="floorsList"></div>
@@ -73,6 +74,17 @@ $conexion->close();
     let sites = [];
     let floors = [];
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    function capitalizeFirst(value) {
+        const characters = Array.from(String(value ?? ''));
+        if (characters.length) characters[0] = characters[0].toLocaleUpperCase('es');
+        return characters.join('');
+    }
+    siteForm.elements.descripcion.addEventListener('input', event => {
+        event.currentTarget.value = capitalizeFirst(event.currentTarget.value);
+    });
+    floorForm.elements.observaciones.addEventListener('input', event => {
+        event.currentTarget.value = capitalizeFirst(event.currentTarget.value);
+    });
     function message(text, error = false) {
         $('#message').textContent = text;
         $('#message').style.color = error ? '#e07b83' : 'var(--netmap-muted)';
@@ -101,7 +113,7 @@ $conexion->close();
         if (sites.some(site => String(site.id_sede) === selected)) select.value = selected;
         $('#sitesList').innerHTML = sites.length ? sites.map(site => `
             <article class="item">
-                <div><strong>${escapeHtml(site.nombre_sede)}</strong><small>${Number(site.total_pisos)} pisos · ${Number(site.total_equipos)} equipos</small></div>
+                <div><strong>${escapeHtml(site.nombre_sede)}</strong><small>${escapeHtml(site.descripcion || "Sin observaciones")}</small><small>${Number(site.total_pisos)} pisos · ${Number(site.total_equipos)} equipos</small></div>
                 <div class="item-actions">
                     <button type="button" data-edit-site="${site.id_sede}">Editar</button>
                     <button type="button" class="danger" data-delete-site="${site.id_sede}">Eliminar</button>
@@ -109,7 +121,7 @@ $conexion->close();
             </article>`).join('') : '<p class="empty">Todavía no hay sedes registradas.</p>';
         $('#floorsList').innerHTML = floors.length ? floors.map(floor => `
             <article class="item">
-                <div><strong>${escapeHtml(floor.nombre_sede)} · ${escapeHtml(floor.numero_piso)}</strong><small>${Number(floor.total_equipos)} equipos asociados</small></div>
+                <div><strong>${escapeHtml(floor.nombre_sede)} · ${escapeHtml(floor.numero_piso)}</strong><small>${escapeHtml(floor.observaciones || "Sin observaciones")}</small><small>${Number(floor.total_equipos)} equipos asociados</small></div>
                 <div class="item-actions">
                     <button type="button" data-edit-floor="${floor.id_piso}">Editar</button>
                     <button type="button" class="danger" data-delete-floor="${floor.id_piso}">Eliminar</button>
@@ -174,6 +186,7 @@ $conexion->close();
             floorForm.elements.id_piso.value = floor.id_piso;
             floorForm.elements.id_sede.value = floor.id_sede;
             floorForm.elements.numero_piso.value = floor.numero_piso;
+            floorForm.elements.observaciones.value = floor.observaciones || '';
             $('#floorFormTitle').textContent = 'Editar piso';
             $('#cancelFloorEdit').hidden = false;
             floorForm.scrollIntoView({ behavior:'smooth', block:'center' });
