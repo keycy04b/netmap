@@ -33,8 +33,14 @@ body { background:var(--netmap-bg); color:var(--netmap-text); transition:backgro
 .existing-remove { width:32px; height:32px; flex:0 0 32px; border:0; border-radius:50%; background:#fee2e2; color:#b42318; font-size:22px; font-weight:800; cursor:pointer; }
 .existing-ports { position:relative; }
 .draft-wires { position:absolute; inset:0 auto auto 0; z-index:5; pointer-events:none; overflow:visible; }
-.draft-wire { fill:none; stroke:#e23a3a; stroke-width:2.8; stroke-dasharray:7 5; vector-effect:non-scaling-stroke; }
-.draft-wire.wire-fiber { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire { fill:none; stroke:#2563EB; stroke-width:2.8; stroke-dasharray:none; vector-effect:non-scaling-stroke; }
+.draft-wire.wire-ethernet { stroke:#2563EB; stroke-dasharray:none; }
+.draft-wire.wire-fiber { stroke:#EF4444; stroke-dasharray:7 5; }
+.medium-legend { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin-top:9px; font-size:11px; color:var(--netmap-muted); }
+.medium-legend span { display:inline-flex; align-items:center; gap:6px; }
+.medium-swatch { display:inline-block; width:25px; height:0; border-top:3px solid currentColor; }
+.medium-swatch.ethernet { color:#2563EB; border-top-style:solid; }
+.medium-swatch.fiber { color:#EF4444; border-top-style:dashed; }
 #existingPanel { position:relative; }
 #portsAnchor { scroll-margin-top:18px; }
 @media(max-width:650px){ .netmap-nav { gap:6px; padding:9px; } .netmap-nav a,.netmap-nav button { font-size:12px; padding:6px 8px; } .floating-navigation { right:9px; bottom:10px; } }
@@ -117,8 +123,8 @@ html.netmap-dark button:not(.port):not(.mini-port) {
 html.netmap-dark a:not(.netmap-nav a) { color:#8ec5ff; }
 html.netmap-dark .floating-navigation button,
 html.netmap-dark .floating-actions button { background:#203650!important; color:#f8fafc!important; }
-html.netmap-dark td span.media-tag.ethernet { color:#fbcfe8!important; background:#831843!important; }
-html.netmap-dark td span.media-tag.fiber { color:#a5f3fc!important; background:#164e63!important; }
+html.netmap-dark td span.media-tag.ethernet { color:#bfdbfe!important; background:#1e3a8a!important; }
+html.netmap-dark td span.media-tag.fiber { color:#fecaca!important; background:#7f1d1d!important; }
 html.netmap-dark .equipo-card {
     background:#141f31!important;
     color:#e8eef7!important;
@@ -343,13 +349,13 @@ html.netmap-dark .equipo-sub { color:#a5b2c5!important; }
 .device-card .port > span { color: #f8fafc !important; }
 .device-image .mini-group.medium-utp,
 .target-port-groups .mini-group.medium-utp {
-    border-color: #ec4899 !important;
-    box-shadow: 0 0 0 1px #ec4899, 0 0 13px 3px #ec489955;
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 1px #2563EB, 0 0 13px 3px #2563EB55;
 }
 .device-image .mini-group.medium-fiber,
 .target-port-groups .mini-group.medium-fiber {
-    border-color: #22d3ee !important;
-    box-shadow: 0 0 0 1px #22d3ee, 0 0 14px 3px #22d3ee66;
+    border-color: #EF4444 !important;
+    box-shadow: 0 0 0 1px #EF4444, 0 0 14px 3px #EF444466;
 }
 .device-image .mini-group-title,
 .target-port-groups .mini-group-title {
