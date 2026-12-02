@@ -65,6 +65,7 @@ $sqlEquipos = "
 $sqlEnlaces = "
     SELECT
         en.id_enlace,
+        en.velocidad_mbps,
         en.estilo_linea,
         en.color_linea,
         po.id_equipo AS id_equipo_origen,
@@ -126,6 +127,7 @@ if (!$resultEnlaces) {
 $enlaces = [];
 while ($row = $resultEnlaces->fetch_assoc()) {
     $row['id_enlace'] = (int)$row['id_enlace'];
+    $row['velocidad_mbps'] = $row['velocidad_mbps'] !== null ? (int)$row['velocidad_mbps'] : null;
     $row['id_equipo_origen'] = (int)$row['id_equipo_origen'];
     $row['id_equipo_destino'] = (int)$row['id_equipo_destino'];
     $row['puerto_origen'] = (int)$row['puerto_origen'];
