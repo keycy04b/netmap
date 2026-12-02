@@ -30,7 +30,7 @@ SET time_zone = "+00:00";
 CREATE TABLE `enlaces` (
   `id_enlace` int(11) NOT NULL,
   `id_puerto_origen` int(11) NOT NULL,
-  `id_puerto_destino` int(11) NOT NULL,
+  `id_puerto_destino` int(11) NOT NULL,`velocidad_mbps` smallint(5) unsigned DEFAULT NULL,
   `estilo_linea` enum('DISCONTINUA','CONTINUA','PERSONALIZADO') NOT NULL DEFAULT 'DISCONTINUA',
   `color_linea` varchar(20) NOT NULL DEFAULT '#FF0000',
   `caracteristicas` text DEFAULT NULL,
