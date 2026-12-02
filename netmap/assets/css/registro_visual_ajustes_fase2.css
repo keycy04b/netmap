@@ -68,8 +68,8 @@ html.netmap-dark .icon-editor {
 }
 html.netmap-dark .icon-suggestion img,
 html.netmap-dark .device-card[data-icon-mode="suggestion"] .icon-preview img {
-    filter: brightness(0) invert(1);
-    opacity: .96;
+    filter: none;
+    opacity: 1;
 }
 html.netmap-dark .identity-summary,
 html.netmap-dark .identity-summary strong,
