@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function responder(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
@@ -82,7 +83,9 @@ try {
         $stmt = $conexion->prepare("INSERT INTO sedes (nombre_sede, descripcion) VALUES (?, ?)");
         $stmt->bind_param('ss', $nombre, $descripcion);
         $stmt->execute();
-        responder(['estado' => 'ok', 'mensaje' => 'Sede agregada correctamente.', 'id' => $conexion->insert_id]);
+        $idSede = (int)$conexion->insert_id;
+        netmapAuditar($conexion, 'INSERCION', 'SEDE', $idSede, 'Sede creada: ' . $nombre . '.');
+        responder(['estado' => 'ok', 'mensaje' => 'Sede agregada correctamente.', 'id' => $idSede]);
     }
 
     if ($accion === 'editar_sede') {
@@ -93,6 +96,7 @@ try {
         $stmt = $conexion->prepare("UPDATE sedes SET nombre_sede = ?, descripcion = ? WHERE id_sede = ?");
         $stmt->bind_param('ssi', $nombre, $descripcion, $id);
         $stmt->execute();
+        netmapAuditar($conexion, 'MODIFICACION', 'SEDE', $id, 'Datos de la sede actualizados: ' . $nombre . '.');
         if ($stmt->affected_rows === 0 && $stmt->errno) {
             responder(['estado' => 'error', 'mensaje' => 'No se pudo actualizar la sede.'], 500);
         }
@@ -113,6 +117,7 @@ try {
         $stmt->bind_param('i', $id);
         $stmt->execute();
         if ($stmt->affected_rows < 1) responder(['estado' => 'error', 'mensaje' => 'La sede no existe o ya fue eliminada.'], 404);
+        netmapAuditar($conexion, 'ELIMINACION', 'SEDE', $id, 'Sede eliminada.');
         responder(['estado' => 'ok', 'mensaje' => 'Sede eliminada correctamente.']);
     }
 
@@ -128,7 +133,9 @@ try {
         $stmt = $conexion->prepare("INSERT INTO pisos (id_sede, numero_piso, observaciones) VALUES (?, ?, ?)");
         $stmt->bind_param('iss', $idSede, $numero, $observaciones);
         $stmt->execute();
-        responder(['estado' => 'ok', 'mensaje' => 'Piso agregado correctamente.', 'id' => $conexion->insert_id]);
+        $idPiso = (int)$conexion->insert_id;
+        netmapAuditar($conexion, 'INSERCION', 'PISO', $idPiso, 'Piso creado: ' . $numero . ' en sede ' . $idSede . '.');
+        responder(['estado' => 'ok', 'mensaje' => 'Piso agregado correctamente.', 'id' => $idPiso]);
     }
 
     if ($accion === 'editar_piso') {
@@ -144,6 +151,7 @@ try {
         $stmt = $conexion->prepare("UPDATE pisos SET id_sede = ?, numero_piso = ?, observaciones = ? WHERE id_piso = ?");
         $stmt->bind_param('issi', $idSede, $numero, $observaciones, $id);
         $stmt->execute();
+        netmapAuditar($conexion, 'MODIFICACION', 'PISO', $id, 'Datos del piso actualizados: ' . $numero . ' en sede ' . $idSede . '.');
         responder(['estado' => 'ok', 'mensaje' => 'Piso actualizado correctamente.']);
     }
 
@@ -161,6 +169,7 @@ try {
         $stmt->bind_param('i', $id);
         $stmt->execute();
         if ($stmt->affected_rows < 1) responder(['estado' => 'error', 'mensaje' => 'El piso no existe o ya fue eliminado.'], 404);
+        netmapAuditar($conexion, 'ELIMINACION', 'PISO', $id, 'Piso eliminado.');
         responder(['estado' => 'ok', 'mensaje' => 'Piso eliminado correctamente.']);
     }
 
