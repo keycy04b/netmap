@@ -452,6 +452,8 @@
                 ['Tipo', item.nombre_tipo || '—'],
                 ['Ubicación', (item.nombre_sede || 'Sin sede') + ' · ' + floorDisplay(item.numero_piso)],
                 ['Puertos', Number(item.total_puertos || 0)],
+                ['Puertos LAN', Number(item.puertos_lan || 0)],
+                ['Puertos WAN', Number(item.puertos_wan || 0)],
                 ['Enlazados', Number(item.puertos_enlazados || 0)],
                 ['Dañados', Number(item.puertos_danados || 0)],
                 ['Alcance', item.alcances_puertos || 'Sin datos'],
