@@ -188,7 +188,7 @@ asort($tiposFiltro);
     if (!cards.length || !search) return;
 
     const normalize = value => String(value ?? '').toLocaleLowerCase('es')
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim();
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const filters = {
         site: document.getElementById('filterSite'),
         floor: document.getElementById('filterFloor'),
