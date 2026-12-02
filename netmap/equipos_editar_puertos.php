@@ -111,7 +111,6 @@ $conexion->close();
                             <div class="icon-actions">
                                 <button type="button" id="useDefaultImage">Predeterminado</button>
                                 <button type="button" id="chooseEditImage">Subir archivo</button>
-                                <button type="button" id="toggleEditSuggestions">Sugerencias</button>
                                 <input type="file" id="editIconFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                             </div>
                             <div class="icon-url-row">
@@ -119,7 +118,6 @@ $conexion->close();
                                 <button type="button" id="applyEditImageUrl">Usar URL</button>
                             </div>
                             <div id="editImageDrop" class="icon-drop" tabindex="0" role="group" aria-label="Arrastra o pega una imagen">Arrastra y suelta una imagen aquí, o cópiala y pégala en esta zona.</div>
-                            <div id="editImageSuggestions" class="icon-suggestions" hidden></div>
                             <p id="editImageMessage" class="message" role="status" aria-live="polite"></p>
                         </div>
                         <input type="hidden" name="icono" id="iconoPath">
