@@ -591,7 +591,7 @@
                     <strong style="font-size:0.9rem; color:#2c3e50; display:block; margin-bottom:6px;">Puertos y Enlaces Físicos:</strong>
                     <table class="tabla-puertos"><thead><tr>
                         <th>N° Puerto</th><th>Tipo de puerto</th><th>Alcance</th><th>Estado</th>
-                        <th>Conectado a (Equipo Destino)</th><th>Puerto Destino</th>
+                        <th>Conectado a (Equipo Destino)</th><th>Puerto Destino</th><th>Velocidad del enlace</th>
                         <th>Creación del puerto</th><th>Modificación del puerto</th>
                     </tr></thead><tbody>`;
 
@@ -615,6 +615,7 @@
                         <td>${escapeHtml(p.alcance || "LAN")}</td>
                         <td><span class="badge ${claseEstado}">${escapeHtml(estado)}</span></td>
                         <td>${destinoInfo}</td><td>${escapeHtml(puertoDestinoInfo)}</td>
+                        <td>${p.velocidad_mbps ? `${escapeHtml(p.velocidad_mbps)} Mbps` : '—'}</td>
                         <td>${escapeHtml(formatearFecha(p.fecha_creacion) === "No disponible" ? "Pendiente de implementar" : formatearFecha(p.fecha_creacion))}</td>
                         <td>${escapeHtml(formatearFecha(p.fecha_actualizacion) === "No disponible" ? "Pendiente de implementar" : formatearFecha(p.fecha_actualizacion))}</td>
                     </tr>`;
