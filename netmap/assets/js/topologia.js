@@ -882,8 +882,10 @@
             const fiber = String(link.medio_origen || '').toUpperCase().includes('FIBRA');
             const color = fiber ? '#EF4444' : '#2563EB';
             const dash = fiber ? ' stroke-dasharray="8 6"' : '';
+            const speedLabel = link.velocidad_mbps ? ' · ' + link.velocidad_mbps + ' Mbps' : '';
             return '<path d="' + pathData +
-                '" fill="none" stroke="' + color + '" stroke-width="3"' + dash + '/>';
+                '" fill="none" stroke="' + color + '" stroke-width="3"' + dash +
+                '><title>' + escapeHtml(speedLabel.trim() || 'Velocidad no registrada') + '</title></path>';
         }).join('');
 
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
