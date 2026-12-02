@@ -1135,14 +1135,25 @@
         const button = event.target.closest('#floatingActions [data-action]');
         if (!button) return;
         const action = button.dataset.action;
-        const firstCard = $('.device-card');
-        if (firstCard) firstCard.querySelector(`[data-action="${action}"]`)?.click();
-        else {
-            if (action === 'link-mode') { globalMode = 'link'; toast('Modo Enlazar activado.'); }
-            if (action === 'state-mode') { globalMode = 'state'; pendingSource = null; toast('Modo Cambiar estado activado.'); }
-            $$('.device-card').forEach(item => item.dataset.mode = globalMode);
-            renderExistingPorts();
-        }
+        if (!['link-mode', 'state-mode'].includes(action)) return;
+
+        globalMode = action === 'state-mode' ? 'state' : 'link';
+        pendingSource = null;
+        pendingExistingSource = null;
+        window.netmapExistingPairMode = false;
+
+        $('.port.selected').forEach(port => port.classList.remove('selected'));
+        $('.device-card').forEach(item => item.dataset.mode = globalMode);
+
+        $('#floatStateMode').classList.toggle('active', globalMode === 'state');
+        $('#floatLinkMode').classList.toggle('active', globalMode === 'link');
+        $('#floatExistingPair').classList.remove('active');
+        $('#floatExistingPair').textContent = '⇄ Enlazar existentes';
+
+        renderExistingPorts();
+        toast(globalMode === 'state'
+            ? 'Modo Cambiar estado: pulsa un puerto para avanzar de estado.'
+            : 'Modo Enlazar: selecciona un puerto disponible y luego su destino.');
     });
     $('#scrollToPorts').addEventListener('click', () => $('#existingPanel').scrollIntoView({behavior:'smooth',block:'start'}));
     $('#scrollToEditor').addEventListener('click', () => $('#contenedor-tarjetas').scrollIntoView({behavior:'smooth',block:'start'}));
