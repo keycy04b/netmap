@@ -90,8 +90,8 @@ try {
          FROM puertos p WHERE p.id_puerto = ? FOR UPDATE'
     );
     $insertLink = $conexion->prepare(
-        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, observaciones)
-         VALUES (?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
+        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, velocidad_mbps, estilo_linea, color_linea, observaciones)
+         VALUES (?, ?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
     );
     $updatePort = $conexion->prepare("UPDATE puertos SET estado = 'NO_DISPONIBLE' WHERE id_puerto = ?");
 
@@ -195,6 +195,10 @@ try {
 
         $originId = endpointPortId($link['origen'], $newEquipmentIds, $portIdsByClient);
         $destinationId = endpointPortId($link['destino'], $newEquipmentIds, $portIdsByClient);
+        $speed = filter_var($link['velocidad_mbps'] ?? null, FILTER_VALIDATE_INT);
+        if (!in_array($speed, [10, 100, 1000], true)) {
+            throw new RuntimeException('La velocidad del enlace debe ser 10, 100 o 1000 Mbps.');
+        }
         foreach ([$originId, $destinationId] as $portId) {
             if (isset($portsUsedInBatch[$portId])) {
                 throw new RuntimeException('Un puerto no puede tener más de un enlace. Revisa los puertos seleccionados.');
@@ -232,7 +236,7 @@ try {
         }
         $lineStyle = $originMedium === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
         $lineColor = $originMedium === 'FIBRA' ? '#EF4444' : '#2563EB';
-        $insertLink->bind_param('iiss', $originId, $destinationId, $lineStyle, $lineColor);
+        $insertLink->bind_param('iiiss', $originId, $destinationId, $speed, $lineStyle, $lineColor);
         if (!$insertLink->execute()) {
             throw new RuntimeException('Error guardando el enlace: ' . $insertLink->error);
         }
