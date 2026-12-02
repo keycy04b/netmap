@@ -17,9 +17,14 @@ $equipos = [];
 $resultado = $conexion->query($sql);
 if ($resultado) {
     while ($fila = $resultado->fetch_assoc()) {
-        $icono = trim((string)($fila['icono'] ?: $fila['ruta_icono']));
-        $esUrl = (bool)preg_match('#^https?://#i', $icono);
-        if ($icono === '' || (!$esUrl && !is_file(__DIR__ . '/' . ltrim($icono, '/')))) {
+        $iconoPersonalizado = trim((string)($fila['icono'] ?? ''));
+        $rutaPredeterminada = trim((string)($fila['ruta_icono'] ?? ''));
+        $esUrl = (bool)preg_match('#^https?://#i', $iconoPersonalizado);
+        $iconoExiste = $iconoPersonalizado !== '' && (
+            $esUrl || is_file(__DIR__ . '/' . ltrim($iconoPersonalizado, '/'))
+        );
+        $icono = $iconoExiste ? $iconoPersonalizado : $rutaPredeterminada;
+        if ($icono === '') {
             $tipo = strtolower((string)$fila['nombre_tipo']);
             $icono = str_contains($tipo, 'comput') ? 'assets/icons/computer.svg'
                 : (str_contains($tipo, 'router') ? 'assets/icons/router.svg'
