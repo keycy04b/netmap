@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/auditoria_helper.php';
 
 function jsonExit(int $status, array $data): never
 {
@@ -151,6 +152,7 @@ try {
             throw new RuntimeException('Error guardando equipo ' . ($index + 1) . ': ' . $insertEquipment->error);
         }
         $equipmentId = (int)$insertEquipment->insert_id;
+        netmapAuditar($conexion, 'INSERCION', 'EQUIPO', $equipmentId, 'Equipo registrado: ' . $name . ' (' . $totalPorts . ' puertos).');
         $newEquipmentIds[$clientId] = $equipmentId;
 
         $portNumber = 1;
@@ -240,6 +242,8 @@ try {
         if (!$insertLink->execute()) {
             throw new RuntimeException('Error guardando el enlace: ' . $insertLink->error);
         }
+        netmapAuditar($conexion, 'INSERCION', 'ENLACE', (int)$insertLink->insert_id,
+            'Enlace creado entre los puertos ' . $originId . ' y ' . $destinationId . ' a ' . $speed . ' Mbps.');
 
         $updatePort->bind_param('i', $originId);
         if (!$updatePort->execute()) throw new RuntimeException('No se pudo actualizar el estado del puerto de origen.');
