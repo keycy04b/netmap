@@ -801,31 +801,6 @@ INSERT INTO `roles_permisos` (`id_rol`, `id_permiso`)
 SELECT 3, id_permiso FROM `permisos`
 WHERE `clave` IN ('equipos.ver','topologia.ver');
 
-CREATE TABLE `sugerencias_puertos` (
-  `id_sugerencia` int(11) NOT NULL AUTO_INCREMENT,
-  `id_tipo_equipo` int(11) NOT NULL,
-  `alcance` enum('LAN','WAN') NOT NULL DEFAULT 'LAN',
-  `medio` enum('UTP','FIBRA') NOT NULL DEFAULT 'UTP',
-  `cantidad` int(11) NOT NULL,
-  `secciones` int(11) NOT NULL DEFAULT 1,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id_sugerencia`),
-  UNIQUE KEY `uq_sugerencia_puertos` (`id_tipo_equipo`,`alcance`,`medio`,`cantidad`),
-  KEY `idx_sugerencias_puertos_tipo` (`id_tipo_equipo`),
-  CONSTRAINT `fk_sugerencias_puertos_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `sugerencias_imagenes_equipo` (
-  `id_imagen` int(11) NOT NULL AUTO_INCREMENT,
-  `id_tipo_equipo` int(11) NOT NULL,
-  `nombre_imagen` varchar(100) NOT NULL,
-  `ruta_imagen` varchar(255) NOT NULL,
-  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id_imagen`),
-  KEY `idx_sugerencias_imagenes_tipo` (`id_tipo_equipo`),
-  CONSTRAINT `fk_sugerencias_imagenes_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 CREATE TABLE `registro_auditoria` (
   `id_log` int(11) NOT NULL,
   `id_usuario` int(11) DEFAULT NULL,
@@ -871,6 +846,31 @@ CREATE TABLE `tipos_equipo` (
   `id_tipo_equipo` int(11) NOT NULL,
   `nombre_tipo` varchar(100) NOT NULL,
   `ruta_icono` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `sugerencias_puertos` (
+  `id_sugerencia` int(11) NOT NULL AUTO_INCREMENT,
+  `id_tipo_equipo` int(11) NOT NULL,
+  `alcance` enum('LAN','WAN') NOT NULL DEFAULT 'LAN',
+  `medio` enum('UTP','FIBRA') NOT NULL DEFAULT 'UTP',
+  `cantidad` int(11) NOT NULL,
+  `secciones` int(11) NOT NULL DEFAULT 1,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_sugerencia`),
+  UNIQUE KEY `uq_sugerencia_puertos` (`id_tipo_equipo`,`alcance`,`medio`,`cantidad`),
+  KEY `idx_sugerencias_puertos_tipo` (`id_tipo_equipo`),
+  CONSTRAINT `fk_sugerencias_puertos_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `sugerencias_imagenes_equipo` (
+  `id_imagen` int(11) NOT NULL AUTO_INCREMENT,
+  `id_tipo_equipo` int(11) NOT NULL,
+  `nombre_imagen` varchar(100) NOT NULL,
+  `ruta_imagen` varchar(255) NOT NULL,
+  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id_imagen`),
+  KEY `idx_sugerencias_imagenes_tipo` (`id_tipo_equipo`),
+  CONSTRAINT `fk_sugerencias_imagenes_tipo` FOREIGN KEY (`id_tipo_equipo`) REFERENCES `tipos_equipo` (`id_tipo_equipo`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
