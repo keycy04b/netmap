@@ -2,9 +2,9 @@
 require_once __DIR__ . '/api/conexion.php';
 header('Content-Type: text/html; charset=utf-8');
 
-$sql = "SELECT e.id_equipo, e.nombre_equipo, e.marca, e.modelo, e.direccion_ip,
+$sql = "SELECT e.id_equipo, e.id_tipo_equipo, e.nombre_equipo, e.marca, e.modelo, e.serial, e.direccion_ip,
                e.numero_puertos, e.icono, t.nombre_tipo, t.ruta_icono,
-               p.numero_piso, s.nombre_sede,
+               p.id_piso, p.numero_piso, s.id_sede, s.nombre_sede,
                (SELECT COUNT(*) FROM puertos pt
                 INNER JOIN enlaces en ON en.id_puerto_origen = pt.id_puerto OR en.id_puerto_destino = pt.id_puerto
                 WHERE pt.id_equipo = e.id_equipo) AS puertos_enlazados
