@@ -9,11 +9,11 @@
 .port.reserved { background:#75420b; border-color:#fbbf24; color:#fffbeb; }
 .port.damaged { background:#7f1d1d; border-color:#f87171; color:#fff1f2; }
 .port.linked { box-shadow:inset 0 0 0 2px #fff, 0 0 0 2px #64748b; }
-.group.medium-utp { border-color:#ec4899; box-shadow:0 0 0 1px #ec4899, 0 0 13px 3px #ec489955; }
-.group.medium-fiber { border-color:#22d3ee; box-shadow:0 0 0 1px #22d3ee, 0 0 14px 3px #22d3ee66; }
+.group.medium-utp { border-color:#2563EB; box-shadow:0 0 0 1px #2563EB, 0 0 13px 3px #2563EB55; }
+.group.medium-fiber { border-color:#EF4444; box-shadow:0 0 0 1px #EF4444, 0 0 14px 3px #EF444466; }
 .draft-wire { stroke-width:3.5; filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #334155); pointer-events:stroke; }
-.draft-wire.wire-ethernet { stroke:#ef4444; stroke-dasharray:7 5; }
-.draft-wire.wire-fiber { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire.wire-ethernet { stroke:#2563EB; stroke-dasharray:none; }
+.draft-wire.wire-fiber { stroke:#EF4444; stroke-dasharray:7 5; }
 .draft-wire:hover { stroke-width:6; }
 #toast { max-width:min(560px, calc(100vw - 32px)); padding:16px 20px; font-size:15px; font-weight:700; box-shadow:0 12px 38px #0f172a55; border:1px solid #64748b; }
 
