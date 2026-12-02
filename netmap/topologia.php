@@ -86,7 +86,7 @@ $conexion->close();
                 <span><i class="legend-line ethernet"></i> Ethernet / UTP</span>
                 <span><i class="legend-dot linked"></i> Equipo con enlaces</span>
                 <span><i class="legend-dot free"></i> Sin enlaces registrados</span>
-                <p>Arrastra las tarjetas para ajustar el mapa. La posición se guarda en el inventario.</p>
+                <p>Arrastra los iconos para ajustar el mapa. Pasa el cursor por un equipo o enlace para ver sus detalles; haz clic para fijarlos.</p>
             </aside>
         </section>
         <p class="topology-status" id="topologyStatus" role="status" aria-live="polite">Listo.</p>
