@@ -508,10 +508,18 @@
       $('#linkMessage').textContent='Los medios físicos deben coincidir: no se puede enlazar Ethernet directamente con fibra óptica.';
       return;
     }
+    const speedInput=window.prompt('Velocidad del enlace en Mbps. Opciones: 10, 100 o 1000.','1000');
+    if(speedInput===null)return;
+    const speed=Number(String(speedInput).trim());
+    if(![10,100,1000].includes(speed)){
+      $('#linkMessage').textContent='Velocidad inválida. Selecciona 10, 100 o 1000 Mbps.';
+      return;
+    }
     try{
       const result=await post('api/guardar_enlace_existente.php',{
         id_puerto_origen:pendingEditPort.id,
-        id_puerto_destino:Number(button.dataset.portId)
+        id_puerto_destino:Number(button.dataset.portId),
+        velocidad_mbps:speed
       });
       pendingEditPort=null;
       await Promise.all([loadPorts(false),refreshTargetPorts()]);
