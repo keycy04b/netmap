@@ -404,7 +404,8 @@
             label.setAttribute('text-anchor', 'middle');
             label.textContent = link.members
                 ? mediumLabel(medium) + (link.members.length > 1 ? ' ×' + link.members.length : '')
-                : 'P' + link.puerto_origen + ' ↔ P' + link.puerto_destino;
+                : 'P' + link.puerto_origen + ' ↔ P' + link.puerto_destino +
+                    (link.velocidad_mbps ? ' · ' + link.velocidad_mbps + ' Mbps' : '');
             linksSvg.appendChild(label);
         });
     }
@@ -467,7 +468,8 @@
                 return ['Enlace ' + (index + 1), (source?.nombre_mostrar || 'Equipo #' + link.id_equipo_origen) +
                     ' · Puerto ' + link.puerto_origen + ' ↔ ' +
                     (target?.nombre_mostrar || 'Equipo #' + link.id_equipo_destino) +
-                    ' · Puerto ' + link.puerto_destino];
+                    ' · Puerto ' + link.puerto_destino +
+                    ' · ' + (link.velocidad_mbps ? link.velocidad_mbps + ' Mbps' : 'Velocidad no registrada')];
             });
         } else {
             const link = state.enlaces.find(value => Number(value.id_enlace) === Number(id));
@@ -480,6 +482,7 @@
                 ['Puerto origen', link.puerto_origen],
                 ['Destino', target?.nombre_mostrar || ('Equipo #' + link.id_equipo_destino)],
                 ['Puerto destino', link.puerto_destino],
+                ['Velocidad', link.velocidad_mbps ? link.velocidad_mbps + ' Mbps' : 'No registrada'],
                 ['Medio', link.medio_origen || link.medio_destino || '—'],
                 ['Conexión', (link.medio_origen || '') === 'FIBRA' || (link.medio_destino || '') === 'FIBRA' ? 'Fibra óptica' : 'Ethernet']
             ];
