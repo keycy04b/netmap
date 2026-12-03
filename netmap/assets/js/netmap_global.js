@@ -67,6 +67,21 @@
                 localStorage.setItem(key, dark ? 'dark' : 'light');
             } catch (_) {}
         });
+
+        document.addEventListener('input', event => {
+            const field = event.target;
+            if (!field.matches('[name="observaciones"], #observaciones')) return;
+            const match = field.value.match(/\S/u);
+            if (!match) return;
+            const offset = match.index;
+            const first = Array.from(field.value.slice(offset))[0];
+            const upper = first.toLocaleUpperCase('es');
+            if (first === upper) return;
+            const start = field.selectionStart;
+            const end = field.selectionEnd;
+            field.value = field.value.slice(0, offset) + upper + field.value.slice(offset + first.length);
+            field.setSelectionRange(start, end);
+        });
     };
 
     if (document.readyState === 'loading') {

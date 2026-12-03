@@ -67,6 +67,7 @@ $sqlEnlaces = "
         en.id_enlace,
         en.estilo_linea,
         en.color_linea,
+        en.velocidad_mbps,
         po.id_equipo AS id_equipo_origen,
         po.numero_puerto AS puerto_origen,
         po.medio AS medio_origen,
@@ -79,7 +80,12 @@ $sqlEnlaces = "
     ORDER BY en.id_enlace
 ";
 
-$resultEquipos = $conexion->query($sqlEquipos);
+$resultEquipos = null;
+try {
+    $resultEquipos = $conexion->query($sqlEquipos);
+} catch (mysqli_sql_exception $error) {
+    topologiaJsonError('No se pudieron consultar los equipos. Verifica que la base de datos tenga aplicada la migración 003.');
+}
 if (!$resultEquipos) {
     topologiaJsonError('No se pudieron consultar los equipos: ' . $conexion->error);
 }
@@ -118,7 +124,12 @@ while ($row = $resultEquipos->fetch_assoc()) {
     $equipos[] = $row;
 }
 
-$resultEnlaces = $conexion->query($sqlEnlaces);
+$resultEnlaces = null;
+try {
+    $resultEnlaces = $conexion->query($sqlEnlaces);
+} catch (mysqli_sql_exception $error) {
+    topologiaJsonError('No se pudieron consultar los enlaces. Verifica que la base de datos tenga aplicada la migración 003.');
+}
 if (!$resultEnlaces) {
     topologiaJsonError('No se pudieron consultar los enlaces: ' . $conexion->error);
 }

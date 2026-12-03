@@ -188,12 +188,13 @@
 }
 
 .map-links path.fiber {
-    stroke: #38bdf8;
+    stroke: #ef4444;
+    stroke-dasharray: 8 6;
 }
 
 .map-links path.ethernet {
-    stroke: #fb7185;
-    stroke-dasharray: 8 6;
+    stroke: #2563eb;
+    stroke-dasharray: none;
 }
 
 .map-links text {
@@ -212,11 +213,11 @@
 .topo-node {
     position: absolute;
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr);
-    gap: 10px;
-    width: 238px;
-    min-height: 112px;
-    padding: 12px;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    min-height: 72px;
+    padding: 7px;
     border: 1px solid var(--topo-card-border);
     border-radius: 13px;
     background: linear-gradient(145deg, #17263d, #0e192b);
@@ -241,16 +242,16 @@
 .topo-node-visual {
     display: grid;
     place-items: center;
-    width: 58px;
-    height: 58px;
-    border: 1px solid #344b6b;
-    border-radius: 11px;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 10px;
     background: #0b1423;
 }
 
 .topo-node-visual img {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     object-fit: contain;
 }
 
@@ -345,8 +346,8 @@
     border-top: 3px solid;
 }
 
-.legend-line.fiber { border-color: #38bdf8; }
-.legend-line.ethernet { border-color: #fb7185; border-top-style: dashed; }
+.legend-line.fiber { border-color: #ef4444; border-top-style: dashed; }
+.legend-line.ethernet { border-color: #2563eb; border-top-style: solid; }
 
 .legend-dot {
     width: 9px;
@@ -604,8 +605,22 @@
     line-height: 1.2;
     cursor: pointer;
 }
-.topo-node-link-summary i { width: 14px; border-top: 2px solid #fb7185; }
-.topo-node-link-summary.fiber i { border-color: #38bdf8; }
+.topo-node-link-summaries {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: flex;
+    gap: 3px;
+}
+.topo-node-link-summary {
+    width: 15px;
+    height: 15px;
+    padding: 2px;
+    overflow: hidden;
+    border-radius: 50%;
+}
+.topo-node-link-summary i { display:block; width:9px; border-top:2px solid #2563eb; }
+.topo-node-link-summary.fiber i { border-top-color:#ef4444; border-top-style:dashed; }
 .topo-node-link-summary:hover,
 .topo-node-link-summary.inspect-active { outline: 2px solid #facc15; }
 .topology-page.theme-light .topo-node-link-summary { background: #f1f5f9; color: #172033; border-color: #cbd5e1; }

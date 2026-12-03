@@ -25,7 +25,7 @@ $conexion->close();
         <section class="topology-heading">
             <div>
                 <h1>Mapa de infraestructura</h1>
-                <p></p>
+                <p>Organiza, consulta y prepara una vista exportable de tus equipos y conexiones.</p>
             </div>
             <div class="topology-filters">
                 <label>Sede
@@ -82,8 +82,8 @@ $conexion->close();
             </div>
             <aside class="map-legend">
                 <strong>Leyenda</strong>
-                <span><i class="legend-line fiber"></i> Fibra óptica</span>
-                <span><i class="legend-line ethernet"></i> Ethernet / UTP</span>
+                <span><i class="legend-line fiber"></i> Fibra óptica · rojo discontinuo</span>
+                <span><i class="legend-line ethernet"></i> Ethernet / UTP · azul continuo</span>
                 <span><i class="legend-dot linked"></i> Equipo con enlaces</span>
                 <span><i class="legend-dot free"></i> Sin enlaces registrados</span>
                 <p>Arrastra las tarjetas para ajustar el mapa. La posición se guarda en el inventario.</p>

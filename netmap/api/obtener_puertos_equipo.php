@@ -37,6 +37,7 @@ $sql = "
         END AS id_equipo_conectado,
         en.estilo_linea,
         en.color_linea,
+        en.velocidad_mbps,
         CASE
             WHEN en.id_puerto_origen = pt.id_puerto THEN eq_dest.nombre_equipo
             WHEN en.id_puerto_destino = pt.id_puerto THEN eq_orig.nombre_equipo
@@ -60,17 +61,22 @@ $sql = "
     ORDER BY pt.grupo_puerto, pt.numero_puerto
 ";
 
-$stmt = $conexion->prepare($sql);
-if (!$stmt) {
+try {
+    $stmt = $conexion->prepare($sql);
+    if (!$stmt) {
+        http_response_code(500);
+        echo json_encode(['estado' => 'error', 'mensaje' => 'No se pudo preparar la consulta de puertos.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $stmt->bind_param('i', $idEquipo);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    $puertos = $resultado->fetch_all(MYSQLI_ASSOC);
+    echo json_encode($puertos, JSON_UNESCAPED_UNICODE);
+    $stmt->close();
+    $conexion->close();
+} catch (mysqli_sql_exception $error) {
     http_response_code(500);
-    echo json_encode(['estado' => 'error', 'mensaje' => 'No se pudo preparar la consulta de puertos: ' . $conexion->error], JSON_UNESCAPED_UNICODE);
-    exit;
+    echo json_encode(['estado' => 'error', 'mensaje' => 'No se pudieron consultar los puertos. Verifica que la base de datos tenga aplicada la migración 003.'], JSON_UNESCAPED_UNICODE);
 }
-$stmt->bind_param('i', $idEquipo);
-$stmt->execute();
-$resultado = $stmt->get_result();
-$puertos = $resultado->fetch_all(MYSQLI_ASSOC);
-echo json_encode($puertos, JSON_UNESCAPED_UNICODE);
-$stmt->close();
-$conexion->close();
 ?>

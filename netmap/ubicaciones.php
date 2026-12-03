@@ -58,7 +58,7 @@ $conexion->close();
             <form id="floorForm">
                 <input type="hidden" name="id_piso">
                 <label>Sede<select name="id_sede" required><option value="">Selecciona una sede…</option></select></label>
-                <label>Nombre o número del piso<input name="numero_piso" maxlength="50" required placeholder="Ej. Planta baja, Piso 1"></label>
+                <label>Número del piso<input name="numero_piso" type="number" step="1" required placeholder="Ej. 1"></label>
                 <div class="form-actions"><button type="submit">Guardar piso</button><button type="button" id="cancelFloorEdit" hidden>Cancelar</button></div>
             </form>
             <div class="list" id="floorsList"></div>
@@ -173,7 +173,7 @@ $conexion->close();
             if (!floor) return;
             floorForm.elements.id_piso.value = floor.id_piso;
             floorForm.elements.id_sede.value = floor.id_sede;
-            floorForm.elements.numero_piso.value = floor.numero_piso;
+            floorForm.elements.numero_piso.value = String(floor.numero_piso || '').replace(/^Piso\s*/i, '');
             $('#floorFormTitle').textContent = 'Editar piso';
             $('#cancelFloorEdit').hidden = false;
             floorForm.scrollIntoView({ behavior:'smooth', block:'center' });

@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json');
 require_once "conexion.php";
+require_once __DIR__ . '/text_utils.php';
 
 function netmapTitleCaseFirstCompat(string $value): string {
     $value = trim($value);
@@ -24,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $numero_puertos = intval($_POST['numero_puertos'] ?? 0);
     $posicion_x     = floatval($_POST['posicion_x'] ?? 0);
     $posicion_y     = floatval($_POST['posicion_y'] ?? 0);
-    $observaciones = ucfirst(trim($_POST['observaciones'] ?? ''));
+    $observaciones = netmapCapitalizeFirst((string)($_POST['observaciones'] ?? ''));
     
     
     

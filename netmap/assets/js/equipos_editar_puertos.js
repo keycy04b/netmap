@@ -6,7 +6,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const floorLabel = value => /^piso\b/i.test(String(value || '')) ? String(value) : `Piso ${value || '—'}`;
   const options = (items, id, label, selected='') => items.map(x => `<option value="${esc(x[id])}" ${String(x[id])===String(selected)?'selected':''}>${esc(x[label])}</option>`).join('');
-  let currentId = null, ports = [], draftGroups = [];
+  let currentId = null, ports = [], draftGroups = [], usingTypeDefault = false;
   let originalFormSnapshot = null, originalDraftGroups = [];
   let showEquipmentResults = false, showTargetEquipmentResults = false;
   let selectedTarget = null, pendingEditPort = null;
@@ -64,7 +64,8 @@
     equipmentSearch.value=item.nombre_equipo||item.nombre_tipo||'';
     for(const [key,val] of Object.entries(item)){const input=form.elements[key];if(input)input.value=val??'';}
     form.elements.id_equipo.value=currentId; fillCatalogs(item);
-    form.elements.icono.value = item.icono || '';
+    usingTypeDefault = !item.icono || item.icono === item.ruta_icono;
+    form.elements.icono.value = item.icono || item.ruta_icono || '';
     $('#editImageUrl').value = '';
     displayDeviceIcon(item.icono || item.ruta_icono || '');
     $('#editImageSuggestions').hidden = true;
@@ -125,6 +126,7 @@
         throw new Error(result.mensaje || 'No se pudo subir la imagen.');
       }
       form.elements.icono.value = result.ruta;
+      usingTypeDefault = false;
       $('#editImageUrl').value = '';
       displayDeviceIcon(result.ruta);
       $('#editImageMessage').textContent = result.mensaje || 'Imagen aplicada al equipo.';
@@ -146,6 +148,7 @@
       return;
     }
     form.elements.icono.value = value;
+    usingTypeDefault = false;
     displayDeviceIcon(value);
     $('#editImageSuggestions').hidden = true;
     $('#editImageMessage').textContent = 'URL aplicada. Guarda los datos para conservarla.';
@@ -182,6 +185,7 @@
       return;
     }
     form.elements.icono.value = type.ruta_icono;
+    usingTypeDefault = true;
     $('#editImageUrl').value = '';
     displayDeviceIcon(type.ruta_icono);
     $('#editImageMessage').textContent = 'Imagen predeterminada aplicada. Guarda los datos para conservarla.';
@@ -197,12 +201,18 @@
     if (!button) return;
     const path = button.dataset.suggestedIcon;
     form.elements.icono.value = path;
+    usingTypeDefault = false;
     $('#editImageUrl').value = '';
     displayDeviceIcon(path);
     $('#editImageSuggestions').hidden = true;
     $('#editImageMessage').textContent = 'Sugerencia aplicada. Guarda los datos para conservarla.';
   });
   form.elements.id_tipo_equipo.addEventListener('change', () => {
+    if (usingTypeDefault) {
+      const type = data.tipos.find(item => Number(item.id_tipo_equipo) === Number(form.elements.id_tipo_equipo.value));
+      form.elements.icono.value = type?.ruta_icono || '';
+      displayDeviceIcon(form.elements.icono.value);
+    }
     updateEquipmentSummary();
     if (!$('#editImageSuggestions').hidden) loadEditImageSuggestions();
   });
@@ -260,7 +270,7 @@
     }
   });
   async function loadPorts(resetGroups=false){
-    const body=$('#portsBody');body.innerHTML='<tr><td colspan="10">Cargando puertos…</td></tr>';
+    const body=$('#portsBody');body.innerHTML='<tr><td colspan="11">Cargando puertos…</td></tr>';
     try{
       const res=await fetch(`api/obtener_puertos_equipo.php?id_equipo=${currentId}`,{headers:{Accept:'application/json'}});
       const json=await res.json();
@@ -275,7 +285,7 @@
       }));
       renderPorts();renderMiniPorts();renderPortGroupEditor();updateEquipmentSummary();
     }
-    catch(e){body.innerHTML=`<tr><td colspan="10">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
+    catch(e){body.innerHTML=`<tr><td colspan="11">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
   }
   function stateClass(p){if(Number(p.esta_enlazado)===1||p.equipo_destino)return 'linked';const s=String(p.estado||'').toUpperCase();if(s==='RESERVADO')return 'reserved';if(s==='DANADO'||s==='DAÑADO')return 'damaged';if(s==='NO_DISPONIBLE')return 'occupied';return 'available';}
   function stateLabel(port){return ({linked:'ENLAZADO',occupied:'OCUPADO (SIN ENLACE)',reserved:'RESERVADO',damaged:'DAÑADO',available:'DISPONIBLE'})[stateClass(port)];}
@@ -291,9 +301,9 @@
   }
   function renderPorts(){
     const body=$('#portsBody');
-    if(!ports.length){body.innerHTML='<tr><td colspan="10">Este equipo no tiene puertos registrados.</td></tr>';return;}
+    if(!ports.length){body.innerHTML='<tr><td colspan="11">Este equipo no tiene puertos registrados.</td></tr>';return;}
     const visiblePorts=ports.filter(matchesPortFilters);
-    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="10">No hay puertos que coincidan con los filtros.</td></tr>';return;}
+    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="11">No hay puertos que coincidan con los filtros.</td></tr>';return;}
     body.innerHTML=visiblePorts.map(port=>{
       const cls=stateClass(port),linked=isLinked(port);
       const statusOptions=[['DISPONIBLE','Disponible'],['NO_DISPONIBLE','Ocupado'],['RESERVADO','Reservado'],['DANADO','Dañado']];
@@ -306,6 +316,7 @@
         <td><span class="status ${cls}">${stateLabel(port)}</span></td>
         <td>${esc(port.equipo_destino||'—')}</td>
         <td>${esc(port.puerto_destino||'—')}</td>
+        <td>${port.velocidad_mbps?`${esc(port.velocidad_mbps)} Mbps`:'—'}</td>
         <td>${esc(port.fecha_creacion||'—')}</td>
         <td>${esc(port.fecha_actualizacion||'—')}</td>
         <td class="actions"><div class="state-action"><button type="button" data-action="state-menu" aria-expanded="false">Cambiar estado</button><div class="state-options" hidden>${optionsMarkup}</div></div>${linked?`<button type="button" class="danger" data-action="unlink" data-id="${esc(port.id_puerto)}">Quitar enlace</button>`:''}</td>
@@ -508,10 +519,18 @@
       $('#linkMessage').textContent='Los medios físicos deben coincidir: no se puede enlazar Ethernet directamente con fibra óptica.';
       return;
     }
+    const speedInput=window.prompt('Velocidad del enlace en Mbps (10, 100 o 1000):','1000');
+    if(speedInput===null)return;
+    const speedMbps=Number(speedInput.trim());
+    if(![10,100,1000].includes(speedMbps)){
+      $('#linkMessage').textContent='Elige una velocidad válida: 10, 100 o 1000 Mbps.';
+      return;
+    }
     try{
       const result=await post('api/guardar_enlace_existente.php',{
         id_puerto_origen:pendingEditPort.id,
-        id_puerto_destino:Number(button.dataset.portId)
+        id_puerto_destino:Number(button.dataset.portId),
+        velocidad_mbps:speedMbps
       });
       pendingEditPort=null;
       await Promise.all([loadPorts(false),refreshTargetPorts()]);
@@ -756,7 +775,8 @@
       Object.assign(old,equipmentFields,{
         id_sede:Number($('#sede').value),
         nombre_sede:$('#sede').selectedOptions[0]?.textContent||'',
-        numero_piso:$('#piso').selectedOptions[0]?.textContent||''
+        numero_piso:$('#piso').selectedOptions[0]?.textContent||'',
+        ruta_icono:data.tipos.find(item=>Number(item.id_tipo_equipo)===Number(payload.id_tipo_equipo))?.ruta_icono||''
       });
       $('#pageTitle').textContent='Editar: '+payload.nombre_equipo;
       $('#selectedEquipment').textContent=`Equipo seleccionado: ${payload.nombre_equipo} · ${$('#sede').selectedOptions[0]?.textContent||'Sin sede'} · ${floorLabel($('#piso').selectedOptions[0]?.textContent)}`;

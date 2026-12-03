@@ -37,6 +37,7 @@
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[char]));
+    const floorLabel = value => /^piso\b/i.test(String(value || '')) ? String(value) : `Piso ${value || '—'}`;
 
     function toast(message) {
         const box = $('#toast');
@@ -540,9 +541,16 @@
         );
         if (duplicate) {
             toast('Ese enlace ya está preparado.');
-            return;
+            return false;
         }
-        links.push({ source, destination });
+        const speedInput = window.prompt('Velocidad del enlace en Mbps (10, 100 o 1000):', '1000');
+        if (speedInput === null) return false;
+        const speedMbps = Number(speedInput.trim());
+        if (![10, 100, 1000].includes(speedMbps)) {
+            toast('Elige una velocidad válida: 10, 100 o 1000 Mbps.');
+            return false;
+        }
+        links.push({ source, destination, speedMbps });
         pendingSource = null;
         pendingExistingSource = null;
         $$('.port.selected').forEach(port => port.classList.remove('selected'));
@@ -558,7 +566,8 @@
         });
         drawWires();
         dirtyMark('Enlace preparado; se guardará junto con los equipos.');
-        toast('Enlace preparado para guardarse.');
+        toast(`Enlace preparado a ${speedMbps} Mbps.`);
+        return true;
     }
 
     function removeDraftLink(link) {
@@ -667,7 +676,7 @@
         box.innerHTML = results.length ? results.map(item => `
             <button type="button" class="existing-item ${selectedExistingList.has(Number(item.id_equipo)) ? 'is-selected' : ''}" data-action="select-existing" data-id="${esc(item.id_equipo)}" aria-pressed="${selectedExistingList.has(Number(item.id_equipo))}">
                 <strong>${esc(item.nombre_equipo || item.modelo || 'Equipo')}</strong>
-                <span>${esc(item.nombre_sede || 'Sede —')} · Piso ${esc(item.numero_piso || '—')} · ${esc(item.direccion_ip || 'Sin IP')}<br><small>${esc(item.nombre_tipo || '')} · ${esc(item.marca || '')} ${esc(item.modelo || '')} · Serial ${esc(item.serial || '—')}</small></span>
+                <span>${esc(item.nombre_sede || 'Sede —')} · ${esc(floorLabel(item.numero_piso))} · ${esc(item.direccion_ip || 'Sin IP')}<br><small>${esc(item.nombre_tipo || '')} · ${esc(item.marca || '')} ${esc(item.modelo || '')} · Serial ${esc(item.serial || '—')}</small></span>
                 <b>${selectedExistingList.has(Number(item.id_equipo)) ? '✓ Seleccionado' : '+ Seleccionar'}</b>
             </button>`).join('') : '<p>No se encontraron equipos con esos filtros.</p>';
     }
@@ -712,7 +721,7 @@
         box.innerHTML = [...selectedExistingList.values()].map(entry => {
             const item = existingEquipment.find(e => Number(e.id_equipo) === entry.id) || {};
             if (entry.loading) return `<article class="existing-device-card"><header class="existing-device-head"><div><strong>${esc(entry.name)}</strong></div><button type="button" class="existing-remove" data-action="remove-existing" data-id="${entry.id}" aria-label="Quitar equipo">×</button><span class="locked-tag">Cargando puertos…</span></header></article>`;
-            if (!entry.ports.length) return `<article class="existing-device-card"><header class="existing-device-head"><div><strong>${esc(entry.name)}</strong><small>${esc(item.nombre_tipo || 'Equipo registrado')} · ${esc(item.nombre_sede || 'Sede —')} · Piso ${esc(item.numero_piso || '—')}</small></div><button type="button" class="existing-remove" data-action="remove-existing" data-id="${entry.id}" aria-label="Quitar equipo">×</button><span class="locked-tag">Equipo bloqueado</span></header><p>Este equipo no tiene puertos registrados.</p></article>`;
+            if (!entry.ports.length) return `<article class="existing-device-card"><header class="existing-device-head"><div><strong>${esc(entry.name)}</strong><small>${esc(item.nombre_tipo || 'Equipo registrado')} · ${esc(item.nombre_sede || 'Sede —')} · ${esc(floorLabel(item.numero_piso))}</small></div><button type="button" class="existing-remove" data-action="remove-existing" data-id="${entry.id}" aria-label="Quitar equipo">×</button><span class="locked-tag">Equipo bloqueado</span></header><p>Este equipo no tiene puertos registrados.</p></article>`;
             const groups = new Map();
             entry.ports.forEach(port => {
                 const key = `${port.grupo_puerto ?? port.medio ?? port.tipo_puerto ?? 'RED'}|${port.alcance ?? 'LAN'}|${port.medio ?? port.tipo_puerto ?? 'UTP'}`;
@@ -743,7 +752,7 @@
                 }
                 return `<section class="group ${medium === 'FIBRA' ? 'medium-fiber' : 'medium-utp'}"><div class="gtitle"><span>${esc(group.alcance)} · ${medium === 'FIBRA' ? 'Fibra óptica' : 'Ethernet / UTP'}</span><small>${group.ports.length} puertos · ${sectionCount} sección(es)</small></div><div class="sections existing-sections">${sectionMarkup.join('')}</div></section>`;
             }).join('');
-            return `<article class="existing-device-card" data-existing-equipment="${entry.id}"><header class="existing-device-head"><div><strong>${esc(entry.name)}</strong><small>${esc(item.nombre_tipo || 'Equipo registrado')} · ${esc(item.nombre_sede || 'Sede —')} · Piso ${esc(item.numero_piso || '—')} · ${esc(item.direccion_ip || 'Sin IP')}</small></div><button type="button" class="existing-remove" data-action="remove-existing" data-id="${entry.id}" aria-label="Quitar equipo">×</button><span class="locked-tag">Equipo bloqueado</span></header><div class="existing-device-rack"><div class="groups">${groupMarkup}</div></div></article>`;
+            return `<article class="existing-device-card" data-existing-equipment="${entry.id}"><header class="existing-device-head"><div><strong>${esc(entry.name)}</strong><small>${esc(item.nombre_tipo || 'Equipo registrado')} · ${esc(item.nombre_sede || 'Sede —')} · ${esc(floorLabel(item.numero_piso))} · ${esc(item.direccion_ip || 'Sin IP')}</small></div><button type="button" class="existing-remove" data-action="remove-existing" data-id="${entry.id}" aria-label="Quitar equipo">×</button><span class="locked-tag">Equipo bloqueado</span></header><div class="existing-device-rack"><div class="groups">${groupMarkup}</div></div></article>`;
         }).join('');
         const stateFilter = $('#existingStateFilter')?.value || 'all';
         if (stateFilter !== 'all') {
@@ -794,7 +803,7 @@
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
             path.setAttribute('class', `saved-link-line ${String(port.dataset.linkStyle).toUpperCase() === 'CONTINUA' ? 'is-solid' : 'is-dashed'}`);
-            path.setAttribute('stroke', /^#[0-9a-f]{3,8}$/i.test(port.dataset.linkColor || '') ? port.dataset.linkColor : (String(port.dataset.medium).toUpperCase().includes('FIBRA') ? '#2563eb' : '#e11d48'));
+            path.setAttribute('stroke', /^#[0-9a-f]{3,8}$/i.test(port.dataset.linkColor || '') ? port.dataset.linkColor : (String(port.dataset.medium).toUpperCase().includes('FIBRA') ? '#ef4444' : '#2563eb'));
             svg.appendChild(path);
         });
         if (svg.childElementCount) box.prepend(svg);
@@ -857,8 +866,8 @@
             if (sourceMedium.includes('FIBRA') !== targetMedium.includes('FIBRA')) { toast('Los medios físicos deben coincidir.'); return; }
             if (forcedExistingMedium === 'fiber' && !targetMedium.includes('FIBRA')) { toast('El destino también debe ser fibra óptica.'); return; }
             if (forcedExistingMedium === 'ethernet' && targetMedium.includes('FIBRA')) { toast('El destino también debe ser Ethernet / UTP.'); return; }
-            addLink({kind:'existing',equipmentId:pendingExistingSource.equipmentId,portId:pendingExistingSource.portId},{kind:'existing',equipmentId,portId,port:Number(button.dataset.portNumber)});
-            pendingExistingSource = null;
+            const added=addLink({kind:'existing',equipmentId:pendingExistingSource.equipmentId,portId:pendingExistingSource.portId},{kind:'existing',equipmentId,portId,port:Number(button.dataset.portNumber)});
+            if(added)pendingExistingSource = null;
             renderExistingPorts();
             return;
         }
@@ -876,10 +885,11 @@
             toast('El medio físico del puerto de origen y destino debe coincidir.');
             return;
         }
-        addLink(
+        const added=addLink(
             { kind: 'new', cardId: pendingSource.cardId, group: pendingSource.group, port: pendingSource.port },
             { kind: 'existing', equipmentId, portId, port: Number(button.dataset.portNumber) }
         );
+        if(!added)return;
         button.classList.add('linked');
         button.disabled = true;
         renderExistingPorts();
@@ -1135,14 +1145,23 @@
         const button = event.target.closest('#floatingActions [data-action]');
         if (!button) return;
         const action = button.dataset.action;
-        const firstCard = $('.device-card');
-        if (firstCard) firstCard.querySelector(`[data-action="${action}"]`)?.click();
-        else {
-            if (action === 'link-mode') { globalMode = 'link'; toast('Modo Enlazar activado.'); }
-            if (action === 'state-mode') { globalMode = 'state'; pendingSource = null; toast('Modo Cambiar estado activado.'); }
-            $$('.device-card').forEach(item => item.dataset.mode = globalMode);
-            renderExistingPorts();
+        if (!['link-mode','state-mode'].includes(action)) return;
+        if (pendingSource) {
+            pendingSource = null;
+            $$('.port.selected').forEach(port => port.classList.remove('selected'));
         }
+        pendingExistingSource = null;
+        globalMode = action === 'state-mode' ? 'state' : 'link';
+        window.netmapExistingPairMode = false;
+        $$('.device-card').forEach(item => item.dataset.mode = globalMode);
+        $('#floatStateMode').classList.toggle('active',globalMode==='state');
+        $('#floatLinkMode').classList.toggle('active',globalMode==='link');
+        $('#floatExistingPair').classList.remove('active');
+        $('#floatExistingPair').textContent='⇄ Enlazar existentes';
+        renderExistingPorts();
+        toast(globalMode==='state'
+            ? 'Modo Cambiar estado: pulsa un puerto para avanzar de estado.'
+            : 'Modo Enlazar: selecciona un puerto disponible y luego su destino.');
     });
     $('#scrollToPorts').addEventListener('click', () => $('#existingPanel').scrollIntoView({behavior:'smooth',block:'start'}));
     $('#scrollToEditor').addEventListener('click', () => $('#contenedor-tarjetas').scrollIntoView({behavior:'smooth',block:'start'}));
@@ -1210,6 +1229,7 @@
         }
 
         payload.enlaces = links.map(link => ({
+            velocidad_mbps: link.speedMbps,
             origen: link.source.kind === 'new'
                 ? { tipo: 'nuevo', client_id: link.source.cardId, grupo: link.source.group, puerto: link.source.port }
                 : { tipo: 'existente', id_puerto: link.source.portId },

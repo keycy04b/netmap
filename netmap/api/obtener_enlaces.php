@@ -5,6 +5,7 @@ $sql = "SELECT
     e.id_enlace,
     e.estilo_linea,
     e.color_linea,
+    e.velocidad_mbps,
     e.caracteristicas AS caracteristicas_enlace,
     e.observaciones AS observaciones_enlace,
     
@@ -45,7 +46,15 @@ INNER JOIN equipos eq_destino ON pt_destino.id_equipo = eq_destino.id_equipo
 INNER JOIN pisos p_destino ON eq_destino.id_piso = p_destino.id_piso
 INNER JOIN sedes s_destino ON p_destino.id_sede = s_destino.id_sede";
 
-$resultado = $conexion->query($sql);
+$resultado = null;
+try {
+    $resultado = $conexion->query($sql);
+} catch (mysqli_sql_exception $error) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['estado'=>'error','mensaje'=>'No se pudieron consultar los enlaces. Verifica que la base de datos tenga aplicada la migración 003.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 $enlaces = [];
 
 if ($resultado) {

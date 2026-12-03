@@ -2,6 +2,7 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/text_utils.php';
 
 function respuestaEdicion(int $codigo, array $datos): never
 {
@@ -21,7 +22,7 @@ $marca = trim((string)($datos['marca'] ?? ''));
 $modelo = trim((string)($datos['modelo'] ?? ''));
 $serial = strtoupper(trim((string)($datos['serial'] ?? '')));
 $ip = trim((string)($datos['direccion_ip'] ?? ''));
-$observaciones = trim((string)($datos['observaciones'] ?? ''));
+$observaciones = netmapCapitalizeFirst((string)($datos['observaciones'] ?? ''));
 $icono = trim((string)($datos['icono'] ?? ''));
 $tipo = filter_var($datos['id_tipo_equipo'] ?? null, FILTER_VALIDATE_INT);
 $piso = filter_var($datos['id_piso'] ?? null, FILTER_VALIDATE_INT);

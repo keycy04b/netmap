@@ -34,7 +34,8 @@ body { background:var(--netmap-bg); color:var(--netmap-text); transition:backgro
 .existing-ports { position:relative; }
 .draft-wires { position:absolute; inset:0 auto auto 0; z-index:5; pointer-events:none; overflow:visible; }
 .draft-wire { fill:none; stroke:#e23a3a; stroke-width:2.8; stroke-dasharray:7 5; vector-effect:non-scaling-stroke; }
-.draft-wire.wire-fiber { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire.wire-ethernet { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire.wire-fiber { stroke:#ef4444; stroke-dasharray:8 6; }
 #existingPanel { position:relative; }
 #portsAnchor { scroll-margin-top:18px; }
 @media(max-width:650px){ .netmap-nav { gap:6px; padding:9px; } .netmap-nav a,.netmap-nav button { font-size:12px; padding:6px 8px; } .floating-navigation { right:9px; bottom:10px; } }

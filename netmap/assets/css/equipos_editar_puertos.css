@@ -147,6 +147,10 @@
 .rack { min-height: 130px; align-items: flex-start; }
 .rack .groups { min-height: 110px; }
 .rack .group { flex: 0 0 auto; }
+#miniPorts .group.medium-utp,
+.target-equipment-card .group.medium-utp { border-color: #ec4899; box-shadow: 0 0 0 1px #ec4899, 0 0 13px 3px #ec489955; }
+#miniPorts .group.medium-fiber,
+.target-equipment-card .group.medium-fiber { border-color: #22d3ee; box-shadow: 0 0 0 1px #22d3ee, 0 0 14px 3px #22d3ee66; }
 .port-groups-editor { display: grid; gap: 10px; }
 .port-groups-editor > .group-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .port-groups-editor > .group-settings-head strong { font-size: .88rem; }
