@@ -5,6 +5,7 @@ $sql = "SELECT
     e.id_enlace,
     e.estilo_linea,
     e.color_linea,
+    e.velocidad_mbps,
     e.caracteristicas AS caracteristicas_enlace,
     e.observaciones AS observaciones_enlace,
     

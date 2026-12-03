@@ -2,6 +2,7 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/text_utils.php';
 function respuesta(int $status, array $data): never { http_response_code($status); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') respuesta(405, ['estado'=>'error','mensaje'=>'Método no permitido.']);
 $data = json_decode(file_get_contents('php://input'), true);
@@ -15,7 +16,7 @@ $modelo = trim((string)($data['modelo'] ?? ''));
 $serial = strtoupper(trim((string)($data['serial'] ?? '')));
 $ip = trim((string)($data['direccion_ip'] ?? ''));
 $icono = trim((string)($data['icono'] ?? ''));
-$obs = trim((string)($data['observaciones'] ?? ''));
+$obs = netmapCapitalizeFirst((string)($data['observaciones'] ?? ''));
 if (!$id || !$idTipo || !$idPiso || $nombre === '' || $marca === '' || $modelo === '' || $serial === '' || $ip === '') respuesta(422, ['estado'=>'error','mensaje'=>'Completa todos los campos obligatorios.']);
 if (strlen($nombre)>150 || strlen($marca)>100 || strlen($modelo)>100 || strlen($serial)>120 || strlen($ip)>45 || strlen($icono)>500 || strlen($obs)>2000) respuesta(422, ['estado'=>'error','mensaje'=>'Uno de los campos supera la longitud permitida.']);
 $check = $conexion->prepare('SELECT id_equipo FROM equipos WHERE id_equipo=?');

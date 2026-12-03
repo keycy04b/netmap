@@ -77,7 +77,7 @@ if (!$id || $id < 1) {
             $('id_sede').value = equipo.id_sede;
             const cargarPisos = () => {
                 const pisos = (catalogos.pisos || []).filter(p => String(p.id_sede) === $('id_sede').value);
-                fill($('id_piso'), pisos, 'id_piso', p=>`Piso ${p.numero_piso}`, 'Selecciona un piso');
+                fill($('id_piso'), pisos, 'id_piso', p=>/^piso\b/i.test(String(p.numero_piso||''))?p.numero_piso:`Piso ${p.numero_piso}`, 'Selecciona un piso');
             };
             $('id_sede').addEventListener('change', cargarPisos);
             cargarPisos(); $('id_piso').value = equipo.id_piso;

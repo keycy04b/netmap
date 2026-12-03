@@ -2,7 +2,7 @@
 require_once __DIR__ . '/api/conexion.php';
 header('Content-Type: text/html; charset=utf-8');
 
-$sql = "SELECT e.id_equipo, e.nombre_equipo, e.marca, e.modelo, e.direccion_ip,
+$sql = "SELECT e.id_equipo, e.id_piso, e.id_tipo_equipo, p.id_sede, e.nombre_equipo, e.marca, e.modelo, e.serial, e.direccion_ip,
                e.numero_puertos, e.icono, t.nombre_tipo, t.ruta_icono,
                p.numero_piso, s.nombre_sede,
                (SELECT COUNT(*) FROM puertos pt
@@ -31,6 +31,18 @@ if ($resultado) {
         $equipos[] = $fila;
     }
 }
+$sedesFiltro = $pisosFiltro = $tiposFiltro = [];
+foreach ($equipos as $equipo) {
+    if (!empty($equipo['id_sede'])) $sedesFiltro[(int)$equipo['id_sede']] = (string)($equipo['nombre_sede'] ?? 'Sede');
+    if (!empty($equipo['id_piso'])) $pisosFiltro[(int)$equipo['id_piso']] = [
+        'nombre' => (string)($equipo['numero_piso'] ?? '—'),
+        'sede' => (int)($equipo['id_sede'] ?? 0)
+    ];
+    if (!empty($equipo['id_tipo_equipo'])) $tiposFiltro[(int)$equipo['id_tipo_equipo']] = (string)($equipo['nombre_tipo'] ?? 'Tipo');
+}
+asort($sedesFiltro, SORT_NATURAL | SORT_FLAG_CASE);
+uasort($pisosFiltro, static fn($a, $b) => strnatcasecmp($a['nombre'], $b['nombre']));
+asort($tiposFiltro, SORT_NATURAL | SORT_FLAG_CASE);
 $conexion->close();
 ?>
 <!doctype html>
@@ -63,12 +75,17 @@ $conexion->close();
         .equipment-card h3 { margin:0 0 5px; font-size:1rem; }
         .equipment-card p { margin:3px 0; color:var(--netmap-muted); font-size:.82rem; }
         .equipment-meta { display:flex; justify-content:space-between; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--netmap-border); color:var(--netmap-muted); font-size:.78rem; }
+        .equipment-filters { display:grid; grid-template-columns:minmax(220px,2fr) repeat(3,minmax(150px,1fr)); gap:9px; margin:0 0 15px; }
+        .equipment-filters input,.equipment-filters select { width:100%; min-width:0; padding:9px 10px; border:1px solid var(--netmap-border); border-radius:9px; background:var(--netmap-surface); color:var(--netmap-text); }
+        .equipment-empty-filter { display:none; }
+        .equipment-empty-filter.is-visible { display:block; }
         .empty-state { padding:40px 20px; text-align:center; color:var(--netmap-muted); background:var(--netmap-surface); border:1px dashed var(--netmap-border); border-radius:16px; }
         .empty-state a { color:#60a5fa; }
         #lienzo-red { min-height:180px; margin-top:30px; padding:18px; border:1px dashed var(--netmap-border); border-radius:15px; background:var(--netmap-surface); }
         #lienzo-red h2 { margin:0 0 7px; font-size:1.1rem; }
         #lienzo-red p { margin:0; color:var(--netmap-muted); }
-        @media(max-width:650px){ .stats{grid-template-columns:1fr;} }
+        @media(max-width:800px){ .equipment-filters{grid-template-columns:repeat(2,minmax(0,1fr));} }
+        @media(max-width:650px){ .stats{grid-template-columns:1fr;} .equipment-filters{grid-template-columns:1fr;} }
     </style>
 </head>
 <body>
@@ -93,9 +110,19 @@ $conexion->close();
         <?php if (!$equipos): ?>
             <div class="empty-state">Todavía no hay equipos registrados. <a href="equipos_agregar.php">Agrega el primero</a> para comenzar a construir tu infraestructura.</div>
         <?php else: ?>
+            <div class="equipment-filters" role="search" aria-label="Buscar y filtrar equipos">
+                <input id="equipmentSearch" type="search" placeholder="Buscar por nombre, tipo, marca, modelo, serial o IP" aria-label="Buscar equipos">
+                <select id="equipmentSiteFilter" aria-label="Filtrar por sede"><option value="">Todas las sedes</option><?php foreach ($sedesFiltro as $id => $nombre): ?><option value="<?= $id ?>"><?= htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
+                <select id="equipmentFloorFilter" aria-label="Filtrar por piso"><option value="">Todos los pisos</option><?php foreach ($pisosFiltro as $id => $piso): ?><option value="<?= $id ?>" data-site="<?= $piso['sede'] ?>"><?= htmlspecialchars($piso['nombre'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
+                <select id="equipmentTypeFilter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option><?php foreach ($tiposFiltro as $id => $tipo): ?><option value="<?= $id ?>"><?= htmlspecialchars($tipo, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select>
+            </div>
             <div class="equipment-grid">
                 <?php foreach ($equipos as $equipo): ?>
-                    <a class="equipment-card" href="equipos_editar_puertos.php?id=<?= (int)$equipo['id_equipo'] ?>">
+                    <a class="equipment-card" href="equipos_editar_puertos.php?id=<?= (int)$equipo['id_equipo'] ?>"
+                       data-site="<?= (int)($equipo['id_sede'] ?? 0) ?>"
+                       data-floor="<?= (int)($equipo['id_piso'] ?? 0) ?>"
+                       data-type="<?= (int)($equipo['id_tipo_equipo'] ?? 0) ?>"
+                       data-search="<?= htmlspecialchars(strtolower(implode(' ', array_filter([$equipo['nombre_equipo'], $equipo['nombre_tipo'], $equipo['marca'], $equipo['modelo'], $equipo['serial'] ?? '', $equipo['direccion_ip']]))), ENT_QUOTES, 'UTF-8') ?>">
                         <div class="equipment-visual">
                             <img src="<?= htmlspecialchars($equipo['icono_mostrar'], ENT_QUOTES, 'UTF-8') ?>"
                                  alt="<?= htmlspecialchars($equipo['nombre_tipo'] ?? 'Equipo de red', ENT_QUOTES, 'UTF-8') ?>"
@@ -104,11 +131,12 @@ $conexion->close();
                         </div>
                         <h3><?= htmlspecialchars($equipo['nombre_equipo'] ?: ($equipo['nombre_tipo'] . ' #' . $equipo['id_equipo']), ENT_QUOTES, 'UTF-8') ?></h3>
                         <p><?= htmlspecialchars(trim(($equipo['marca'] ?? '') . ' ' . ($equipo['modelo'] ?? '')), ENT_QUOTES, 'UTF-8') ?: 'Marca/modelo no especificados' ?></p>
-                        <p><?= htmlspecialchars(($equipo['nombre_sede'] ?? 'Sin sede') . ' · Piso ' . ($equipo['numero_piso'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></p>
+                        <p><?= htmlspecialchars(($equipo['nombre_sede'] ?? 'Sin sede') . ' · ' . ($equipo['numero_piso'] ?? 'Piso —'), ENT_QUOTES, 'UTF-8') ?></p>
                         <div class="equipment-meta"><span><?= (int)$equipo['numero_puertos'] ?> puertos</span><span><?= (int)$equipo['puertos_enlazados'] ?> enlazados</span></div>
                     </a>
                 <?php endforeach; ?>
             </div>
+            <div id="equipmentNoResults" class="empty-state equipment-empty-filter" role="status">No hay equipos que coincidan con esos filtros.</div>
         <?php endif; ?>
     </section>
     <section id="lienzo-red">
@@ -117,6 +145,46 @@ $conexion->close();
         <p><a href="topologia.php">Abrir mapa de topología →</a></p>
     </section>
 </main>
+<script>
+(() => {
+    const search = document.getElementById('equipmentSearch');
+    if (!search) return;
+    const filters = {
+        site: document.getElementById('equipmentSiteFilter'),
+        floor: document.getElementById('equipmentFloorFilter'),
+        type: document.getElementById('equipmentTypeFilter')
+    };
+    const allFloorOptions = [...filters.floor.options].slice(1).map(option => option.cloneNode(true));
+    const cards = [...document.querySelectorAll('.equipment-card')];
+    const noResults = document.getElementById('equipmentNoResults');
+    const applyFilters = () => {
+        const query = search.value.trim().toLocaleLowerCase('es');
+        let visible = 0;
+        cards.forEach(card => {
+            const matches = (!query || card.dataset.search.includes(query)) &&
+                (!filters.site.value || card.dataset.site === filters.site.value) &&
+                (!filters.floor.value || card.dataset.floor === filters.floor.value) &&
+                (!filters.type.value || card.dataset.type === filters.type.value);
+            card.hidden = !matches;
+            if (matches) visible++;
+        });
+        noResults.classList.toggle('is-visible', visible === 0);
+    };
+    filters.site.addEventListener('change', () => {
+        const selectedFloor = filters.floor.value;
+        filters.floor.innerHTML = '<option value="">Todos los pisos</option>';
+        allFloorOptions.filter(option => !filters.site.value || option.dataset.site === filters.site.value)
+            .forEach(option => filters.floor.append(option.cloneNode(true)));
+        if ([...filters.floor.options].some(option => option.value === selectedFloor)) {
+            filters.floor.value = selectedFloor;
+        }
+        applyFilters();
+    });
+    search.addEventListener('input', applyFilters);
+    filters.floor.addEventListener('change', applyFilters);
+    filters.type.addEventListener('change', applyFilters);
+})();
+</script>
 <script src="assets/js/netmap_global.js" defer></script>
 </body>
 </html>

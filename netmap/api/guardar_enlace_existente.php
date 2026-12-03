@@ -17,9 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $data = json_decode(file_get_contents('php://input'), true);
 $originId = filter_var($data['id_puerto_origen'] ?? null, FILTER_VALIDATE_INT);
 $destinationId = filter_var($data['id_puerto_destino'] ?? null, FILTER_VALIDATE_INT);
+$speedMbps = filter_var($data['velocidad_mbps'] ?? null, FILTER_VALIDATE_INT);
 
-if (!$originId || !$destinationId || $originId === $destinationId) {
-    responder(400, ['estado' => 'error', 'mensaje' => 'Selecciona dos puertos distintos.']);
+if (!$originId || !$destinationId || $originId === $destinationId ||
+    !in_array($speedMbps, [10, 100, 1000], true)) {
+    responder(400, ['estado' => 'error', 'mensaje' => 'Selecciona dos puertos distintos y una velocidad de 10, 100 o 1000 Mbps.']);
 }
 
 $conexion->begin_transaction();
@@ -57,13 +59,13 @@ try {
         throw new RuntimeException('Los medios físicos no coinciden.');
     }
 
-    $style = $mediumA === 'FIBRA' ? 'CONTINUA' : 'DISCONTINUA';
-    $color = $mediumA === 'FIBRA' ? '#2563EB' : '#EF4444';
+    $style = $mediumA === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
+    $color = '#2563EB';
     $insert = $conexion->prepare(
-        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, observaciones)
-         VALUES (?, ?, ?, ?, 'Enlace creado desde el editor de equipos')"
+        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, velocidad_mbps, observaciones)
+         VALUES (?, ?, ?, ?, ?, 'Enlace creado desde el editor de equipos')"
     );
-    $insert->bind_param('iiss', $originId, $destinationId, $style, $color);
+    $insert->bind_param('iissi', $originId, $destinationId, $style, $color, $speedMbps);
     $insert->execute();
 
     $update = $conexion->prepare("UPDATE puertos SET estado='NO_DISPONIBLE' WHERE id_puerto IN (?, ?)");
@@ -71,7 +73,7 @@ try {
     $update->execute();
 
     $conexion->commit();
-    responder(200, ['estado'=>'ok', 'mensaje'=>'Enlace creado correctamente.', 'id_enlace'=>$insert->insert_id]);
+    responder(200, ['estado'=>'ok', 'mensaje'=>"Enlace de {$speedMbps} Mbps creado correctamente.", 'id_enlace'=>$insert->insert_id, 'velocidad_mbps'=>$speedMbps]);
 } catch (Throwable $error) {
     $conexion->rollback();
     responder(400, ['estado'=>'error', 'mensaje'=>$error->getMessage()]);

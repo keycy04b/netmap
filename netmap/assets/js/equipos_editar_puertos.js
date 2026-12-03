@@ -64,7 +64,7 @@
     equipmentSearch.value=item.nombre_equipo||item.nombre_tipo||'';
     for(const [key,val] of Object.entries(item)){const input=form.elements[key];if(input)input.value=val??'';}
     form.elements.id_equipo.value=currentId; fillCatalogs(item);
-    form.elements.icono.value = item.icono || '';
+    form.elements.icono.value = item.icono || item.ruta_icono || '';
     $('#editImageUrl').value = '';
     displayDeviceIcon(item.icono || item.ruta_icono || '');
     $('#editImageSuggestions').hidden = true;
@@ -260,7 +260,7 @@
     }
   });
   async function loadPorts(resetGroups=false){
-    const body=$('#portsBody');body.innerHTML='<tr><td colspan="10">Cargando puertos…</td></tr>';
+    const body=$('#portsBody');body.innerHTML='<tr><td colspan="11">Cargando puertos…</td></tr>';
     try{
       const res=await fetch(`api/obtener_puertos_equipo.php?id_equipo=${currentId}`,{headers:{Accept:'application/json'}});
       const json=await res.json();
@@ -275,7 +275,7 @@
       }));
       renderPorts();renderMiniPorts();renderPortGroupEditor();updateEquipmentSummary();
     }
-    catch(e){body.innerHTML=`<tr><td colspan="10">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
+    catch(e){body.innerHTML=`<tr><td colspan="11">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
   }
   function stateClass(p){if(Number(p.esta_enlazado)===1||p.equipo_destino)return 'linked';const s=String(p.estado||'').toUpperCase();if(s==='RESERVADO')return 'reserved';if(s==='DANADO'||s==='DAÑADO')return 'damaged';if(s==='NO_DISPONIBLE')return 'occupied';return 'available';}
   function stateLabel(port){return ({linked:'ENLAZADO',occupied:'OCUPADO (SIN ENLACE)',reserved:'RESERVADO',damaged:'DAÑADO',available:'DISPONIBLE'})[stateClass(port)];}
@@ -291,9 +291,9 @@
   }
   function renderPorts(){
     const body=$('#portsBody');
-    if(!ports.length){body.innerHTML='<tr><td colspan="10">Este equipo no tiene puertos registrados.</td></tr>';return;}
+    if(!ports.length){body.innerHTML='<tr><td colspan="11">Este equipo no tiene puertos registrados.</td></tr>';return;}
     const visiblePorts=ports.filter(matchesPortFilters);
-    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="10">No hay puertos que coincidan con los filtros.</td></tr>';return;}
+    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="11">No hay puertos que coincidan con los filtros.</td></tr>';return;}
     body.innerHTML=visiblePorts.map(port=>{
       const cls=stateClass(port),linked=isLinked(port);
       const statusOptions=[['DISPONIBLE','Disponible'],['NO_DISPONIBLE','Ocupado'],['RESERVADO','Reservado'],['DANADO','Dañado']];
@@ -306,6 +306,7 @@
         <td><span class="status ${cls}">${stateLabel(port)}</span></td>
         <td>${esc(port.equipo_destino||'—')}</td>
         <td>${esc(port.puerto_destino||'—')}</td>
+        <td>${port.velocidad_mbps?`${esc(port.velocidad_mbps)} Mbps`:'—'}</td>
         <td>${esc(port.fecha_creacion||'—')}</td>
         <td>${esc(port.fecha_actualizacion||'—')}</td>
         <td class="actions"><div class="state-action"><button type="button" data-action="state-menu" aria-expanded="false">Cambiar estado</button><div class="state-options" hidden>${optionsMarkup}</div></div>${linked?`<button type="button" class="danger" data-action="unlink" data-id="${esc(port.id_puerto)}">Quitar enlace</button>`:''}</td>
@@ -508,10 +509,18 @@
       $('#linkMessage').textContent='Los medios físicos deben coincidir: no se puede enlazar Ethernet directamente con fibra óptica.';
       return;
     }
+    const speedInput=window.prompt('Velocidad del enlace en Mbps (10, 100 o 1000):','1000');
+    if(speedInput===null)return;
+    const speedMbps=Number(speedInput.trim());
+    if(![10,100,1000].includes(speedMbps)){
+      $('#linkMessage').textContent='Elige una velocidad válida: 10, 100 o 1000 Mbps.';
+      return;
+    }
     try{
       const result=await post('api/guardar_enlace_existente.php',{
         id_puerto_origen:pendingEditPort.id,
-        id_puerto_destino:Number(button.dataset.portId)
+        id_puerto_destino:Number(button.dataset.portId),
+        velocidad_mbps:speedMbps
       });
       pendingEditPort=null;
       await Promise.all([loadPorts(false),refreshTargetPorts()]);

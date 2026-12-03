@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once __DIR__ . '/text_utils.php';
 
 function jsonExit(int $status, array $data): never
 {
@@ -90,8 +91,8 @@ try {
          FROM puertos p WHERE p.id_puerto = ? FOR UPDATE'
     );
     $insertLink = $conexion->prepare(
-        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, observaciones)
-         VALUES (?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
+        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, velocidad_mbps, observaciones)
+         VALUES (?, ?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
     );
     $updatePort = $conexion->prepare("UPDATE puertos SET estado = 'NO_DISPONIBLE' WHERE id_puerto = ?");
 
@@ -109,7 +110,7 @@ try {
         $model = netmapTitleCaseFirst((string)($equipment['modelo'] ?? ''));
         $serial = strtoupper(trim((string)($equipment['serial'] ?? '')));
         $ip = trim((string)($equipment['direccion_ip'] ?? ''));
-        $observations = trim((string)($equipment['observaciones'] ?? ''));
+        $observations = netmapCapitalizeFirst((string)($equipment['observaciones'] ?? ''));
         $groups = $equipment['grupos_puertos'] ?? [];
 
         if (!$clientId || !$floorId || !$typeId || !$brand || !$model || !$serial || !$ip) {
@@ -195,6 +196,10 @@ try {
 
         $originId = endpointPortId($link['origen'], $newEquipmentIds, $portIdsByClient);
         $destinationId = endpointPortId($link['destino'], $newEquipmentIds, $portIdsByClient);
+        $speedMbps = filter_var($link['velocidad_mbps'] ?? null, FILTER_VALIDATE_INT);
+        if (!in_array($speedMbps, [10, 100, 1000], true)) {
+            throw new RuntimeException('Cada enlace debe tener una velocidad de 10, 100 o 1000 Mbps.');
+        }
         foreach ([$originId, $destinationId] as $portId) {
             if (isset($portsUsedInBatch[$portId])) {
                 throw new RuntimeException('Un puerto no puede tener más de un enlace. Revisa los puertos seleccionados.');
@@ -230,9 +235,9 @@ try {
         if (($originMedium === 'FIBRA') !== ($destinationMedium === 'FIBRA')) {
             throw new RuntimeException('Enlace incompatible: no se puede conectar directamente Ethernet/UTP con fibra óptica.');
         }
-        $lineStyle = $originMedium === 'FIBRA' ? 'CONTINUA' : 'DISCONTINUA';
-        $lineColor = $originMedium === 'FIBRA' ? '#2563EB' : '#EF4444';
-        $insertLink->bind_param('iiss', $originId, $destinationId, $lineStyle, $lineColor);
+        $lineStyle = $originMedium === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
+        $lineColor = '#2563EB';
+        $insertLink->bind_param('iissi', $originId, $destinationId, $lineStyle, $lineColor, $speedMbps);
         if (!$insertLink->execute()) {
             throw new RuntimeException('Error guardando el enlace: ' . $insertLink->error);
         }

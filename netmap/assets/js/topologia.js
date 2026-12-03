@@ -27,6 +27,11 @@
     const floorDisplay = value => /^piso\b/i.test(String(value || '')) ? String(value) : 'Piso ' + (value || '—');
     const mediumKey = link => String(link.medio_origen || link.medio_destino || '').toUpperCase().includes('FIBRA') ? 'fiber' : 'ethernet';
     const mediumLabel = medium => medium === 'fiber' ? 'Fibra óptica' : 'Ethernet';
+    const speedLabel = link => {
+        const members = Array.isArray(link.members) ? link.members : [link];
+        const speeds = [...new Set(members.map(item => Number(item.velocidad_mbps)).filter(value => [10,100,1000].includes(value)))];
+        return speeds.length ? speeds.map(speed => speed + ' Mbps').join(' / ') : 'Velocidad sin registrar';
+    };
     const pairKey = link => [Number(link.id_equipo_origen), Number(link.id_equipo_destino)].sort((a, b) => a - b).join(':');
 
     function parseInspectKey(key) {
@@ -203,28 +208,32 @@
         node.style.left = Math.max(25, Number(item.posicion_x) || 0) + 'px';
         node.style.top = Math.max(25, Number(item.posicion_y) || 0) + 'px';
 
-        const icon = String(item.icono_mostrar || '');
-        const safeIcon = /^(https?:\/\/|assets\/|\/|\.\/|\.\.\/)/i.test(icon) ? icon : '';
+        const validIcon = value => {
+            const icon = String(value || '');
+            return /^(https?:\/\/|assets\/|\/|\.\/|\.\.\/)/i.test(icon) ? icon : '';
+        };
+        const iconCandidates = [...new Set([validIcon(item.icono_mostrar), validIcon(item.ruta_icono)].filter(Boolean))];
+        const nodeInfo = [item.nombre_mostrar, item.nombre_tipo, item.direccion_ip || 'Sin IP',
+            (item.nombre_sede || 'Sede sin asignar') + ' · ' + floorDisplay(item.numero_piso)].join(' · ');
+        node.setAttribute('aria-label', nodeInfo);
         node.innerHTML =
-            '<div class="topo-node-visual"><img src="' + escapeHtml(safeIcon) + '" alt="" onerror="this.style.display=\'none\'"></div>' +
-            '<div class="topo-node-copy">' +
-                '<strong title="' + escapeHtml(item.nombre_mostrar) + '">' + escapeHtml(item.nombre_mostrar) + '</strong>' +
-                '<span>' + escapeHtml([item.nombre_tipo, item.marca, item.modelo].filter(Boolean).join(' · ')) + '</span>' +
-                '<span>' + escapeHtml(item.nombre_sede || 'Sede sin asignar') + ' · ' + escapeHtml(floorDisplay(item.numero_piso)) + '</span>' +
-                '<span>' + escapeHtml(item.direccion_ip || 'Sin IP') + '</span>' +
-            '</div>' +
-            '<div class="topo-node-meta"><span>' + Number(item.total_puertos || 0) + ' puertos</span>' +
-            '<span class="' + (Number(item.puertos_enlazados) > 0 ? 'has-links' : '') + '">' +
-            Number(item.puertos_enlazados || 0) + ' enlazados</span></div>' +
-            '<div class="topo-node-capabilities">' +
-                '<span><b>Alcance:</b> ' + escapeHtml(item.alcances_puertos || '—') + '</span>' +
-                '<span><b>Medio:</b> ' + escapeHtml(item.medios_puertos || '—') + '</span>' +
-            '</div>' +
+            '<div class="topo-node-visual"><img src="' + escapeHtml(iconCandidates[0] || '') + '" alt=""></div>' +
             (summaries.length ? '<div class="topo-node-link-summaries">' + summaries.map(group =>
-                '<button type="button" class="topo-node-link-summary ' + group.medium + '" data-inspect-key="' +
-                escapeHtml(group.groupKey) + '"><i></i>' + escapeHtml(mediumLabel(group.medium)) +
-                ' · ' + group.members.length + '</button>'
+                '<button type="button" aria-label="' + escapeHtml(mediumLabel(group.medium) + ' · ' + group.members.length + ' enlaces') +
+                '" title="' + escapeHtml(mediumLabel(group.medium) + ' · ' + group.members.length + ' enlaces') +
+                '" class="topo-node-link-summary ' + group.medium + '" data-inspect-key="' +
+                escapeHtml(group.groupKey) + '"><i></i></button>'
             ).join('') + '</div>' : '');
+        const iconImage = $('.topo-node-visual img', node);
+        let nextIcon = 1;
+        iconImage.addEventListener('error', () => {
+            if (nextIcon < iconCandidates.length) {
+                iconImage.src = iconCandidates[nextIcon++];
+            } else {
+                iconImage.hidden = true;
+            }
+        });
+        if (!iconCandidates.length) iconImage.hidden = true;
 
         node.addEventListener('pointerdown', beginDrag);
         node.addEventListener('mouseenter', event => setInspectHover('node', Number(item.id_equipo), true, event));
@@ -251,16 +260,16 @@
         node.addEventListener('dblclick', () => {
             window.location.href = 'equipos_editar_puertos.php?id=' + encodeURIComponent(item.id_equipo);
         });
-        node.title = 'Pasa el cursor para resaltar · Clic para fijar o quitar · Arrastra para mover · Doble clic para editar';
+        node.title = nodeInfo + ' · Pasa el cursor para ver detalles · Clic para fijar · Doble clic para editar';
         return node;
     }
 
     function sizeStage(equipment) {
         const liveNodes = [...nodesBox.querySelectorAll('.topo-node')];
-        const maxX = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.left) || 0) + 300), 0);
-        const maxY = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.top) || 0) + 180), 0);
-        const width = Math.max(viewport.clientWidth, maxX + 420, 1200);
-        const height = Math.max(viewport.clientHeight, maxY + 260, 900);
+        const maxX = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.left) || 0) + 80), 0);
+        const maxY = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.top) || 0) + 80), 0);
+        const width = Math.max(viewport.clientWidth, maxX + 140, 1200);
+        const height = Math.max(viewport.clientHeight, maxY + 140, 900);
         stage.style.width = width + 'px';
         stage.style.height = height + 'px';
         linksSvg.setAttribute('width', width);
@@ -298,8 +307,8 @@
         incidentEdges.forEach((edgeKeys, equipmentId) => {
             const node = nodes.get(equipmentId);
             if (!node) return;
-            const widthLimit = Math.max(0, (node.offsetWidth || 238) / 2 - 14);
-            const heightLimit = Math.max(0, (node.offsetHeight || 150) / 2 - 14);
+            const widthLimit = Math.max(0, (node.offsetWidth || 72) / 2 - 10);
+            const heightLimit = Math.max(0, (node.offsetHeight || 72) / 2 - 10);
             const widthStep = edgeKeys.length > 1 ? Math.min(12, widthLimit * 2 / (edgeKeys.length - 1)) : 0;
             const heightStep = edgeKeys.length > 1 ? Math.min(10, heightLimit * 2 / (edgeKeys.length - 1)) : 0;
             edgeKeys.forEach((edgeKey, index) => {
@@ -319,7 +328,7 @@
             if (Math.abs(aLeft - bLeft) >= 80) return max;
             const edgeKey = link.groupKey || String(link.id_enlace);
             const lane = verticalLaneIndexes.get(edgeKey) || 0;
-            return Math.max(max, Math.max(aLeft, bLeft) + 345 + lane * 24);
+            return Math.max(max, Math.max(aLeft, bLeft) + 125 + lane * 24);
         }, parseFloat(stage.style.width) || viewport.clientWidth);
         if (requiredWidth > (parseFloat(stage.style.width) || 0)) {
             stage.style.width = requiredWidth + 'px';
@@ -359,21 +368,21 @@
                 const lowerId = Number(lower.node.dataset.id);
                 const upperOffset = endpointOffsets.get(edgeKey)?.get(upperId) || {x:0};
                 const lowerOffset = endpointOffsets.get(edgeKey)?.get(lowerId) || {x:0};
-                x1 = upper.pos.left + (upper.node.offsetWidth || 238) / 2 + upperOffset.x;
-                y1 = upper.pos.top + (upper.node.offsetHeight || 112);
-                x2 = lower.pos.left + (lower.node.offsetWidth || 238) / 2 + lowerOffset.x;
+                x1 = upper.pos.left + (upper.node.offsetWidth || 72) / 2 + upperOffset.x;
+                y1 = upper.pos.top + (upper.node.offsetHeight || 72);
+                x2 = lower.pos.left + (lower.node.offsetWidth || 72) / 2 + lowerOffset.x;
                 y2 = lower.pos.top;
                 const routeLane = verticalLaneIndexes.get(edgeKey) || 0;
-                const laneX = Math.max(a.left, b.left) + 305 + routeLane * 24;
+                const laneX = Math.max(a.left, b.left) + 105 + routeLane * 24;
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + laneX + ' V ' + y2 + ' H ' + x2;
                 labelX = laneX;
                 labelY = (y1 + y2) / 2 - 9 - routeLane * 12;
             } else {
                 const aIsLeft = a.left < b.left;
-                x1 = aIsLeft ? a.left + (origin.offsetWidth || 238) : a.left;
-                x2 = aIsLeft ? b.left : b.left + (destination.offsetWidth || 238);
-                y1 = a.top + (origin.offsetHeight || 112) / 2 + originOffset.y;
-                y2 = b.top + (destination.offsetHeight || 112) / 2 + destinationOffset.y;
+                x1 = aIsLeft ? a.left + (origin.offsetWidth || 72) : a.left;
+                x2 = aIsLeft ? b.left : b.left + (destination.offsetWidth || 72);
+                y1 = a.top + (origin.offsetHeight || 72) / 2 + originOffset.y;
+                y2 = b.top + (destination.offsetHeight || 72) / 2 + destinationOffset.y;
                 const midX = (x1 + x2) / 2 + laneOffset;
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + midX + ' V ' + y2 + ' H ' + x2;
                 labelX = midX;
@@ -402,9 +411,9 @@
             label.setAttribute('x', String(labelX));
             label.setAttribute('y', String(labelY));
             label.setAttribute('text-anchor', 'middle');
-            label.textContent = link.members
+            label.textContent = (link.members
                 ? mediumLabel(medium) + (link.members.length > 1 ? ' ×' + link.members.length : '')
-                : 'P' + link.puerto_origen + ' ↔ P' + link.puerto_destino;
+                : 'P' + link.puerto_origen + ' ↔ P' + link.puerto_destino) + ' · ' + speedLabel(link);
             linksSvg.appendChild(label);
         });
     }
@@ -467,7 +476,7 @@
                 return ['Enlace ' + (index + 1), (source?.nombre_mostrar || 'Equipo #' + link.id_equipo_origen) +
                     ' · Puerto ' + link.puerto_origen + ' ↔ ' +
                     (target?.nombre_mostrar || 'Equipo #' + link.id_equipo_destino) +
-                    ' · Puerto ' + link.puerto_destino];
+                    ' · Puerto ' + link.puerto_destino + ' · ' + speedLabel(link)];
             });
         } else {
             const link = state.enlaces.find(value => Number(value.id_enlace) === Number(id));
@@ -481,7 +490,8 @@
                 ['Destino', target?.nombre_mostrar || ('Equipo #' + link.id_equipo_destino)],
                 ['Puerto destino', link.puerto_destino],
                 ['Medio', link.medio_origen || link.medio_destino || '—'],
-                ['Conexión', (link.medio_origen || '') === 'FIBRA' || (link.medio_destino || '') === 'FIBRA' ? 'Fibra óptica' : 'Ethernet']
+                ['Conexión', (link.medio_origen || '') === 'FIBRA' || (link.medio_destino || '') === 'FIBRA' ? 'Fibra óptica' : 'Ethernet'],
+                ['Velocidad', speedLabel(link)]
             ];
         }
         panel.innerHTML = '<strong>' + escapeHtml(title) + (isPinned ? ' · Fijado' : '') + '</strong>' +
@@ -710,8 +720,8 @@
             components.push(layers);
         }
 
-        const maxNodeWidth = Math.max(238, ...[...nodeElements.values()].map(node => node.offsetWidth || 238));
-        const maxNodeHeight = Math.max(150, ...[...nodeElements.values()].map(node => node.offsetHeight || 150));
+        const maxNodeWidth = Math.max(72, ...[...nodeElements.values()].map(node => node.offsetWidth || 72));
+        const maxNodeHeight = Math.max(72, ...[...nodeElements.values()].map(node => node.offsetHeight || 72));
         const layerById = new Map();
         components.forEach((layers, componentIndex) => layers.forEach((layer, layerIndex) =>
             layer.forEach(id => layerById.set(id, componentIndex + ':' + layerIndex))
@@ -834,21 +844,19 @@
             Number(node.dataset.id),
             { x: parseFloat(node.style.left) || 0, y: parseFloat(node.style.top) || 0 }
         ]));
-        const width = Math.max(1200, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.x || 0) + 330));
-        const height = Math.max(700, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.y || 0) + 190));
+        const width = Math.max(1200, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.x || 0) + 120));
+        const height = Math.max(700, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.y || 0) + 120));
         const nodeById = new Map(equipment.map(item => [Number(item.id_equipo), item]));
         const nodeMarkup = equipment.map(item => {
             const live = livePosition.get(Number(item.id_equipo)) || { x: Number(item.posicion_x) || 0, y: Number(item.posicion_y) || 0 };
             const x = live.x;
             const y = live.y;
             const title = escapeHtml(item.nombre_mostrar);
-            const meta = escapeHtml([item.nombre_tipo, item.direccion_ip].filter(Boolean).join(' · '));
+            const icon = String(item.icono_mostrar || '');
+            const safeIcon = /^(https?:\/\/|assets\/|\/|\.\/|\.\.\/)/i.test(icon) ? icon : '';
             return '<g transform="translate(' + x + ' ' + y + ')">' +
-                '<rect width="238" height="112" rx="12" fill="#142239" stroke="#3b536f"/>' +
-                '<text x="14" y="30" fill="#f1f7ff" font-size="14" font-weight="700">' + title + '</text>' +
-                '<text x="14" y="53" fill="#a9bdd6" font-size="10">' + meta + '</text>' +
-                '<text x="14" y="83" fill="#67e8f9" font-size="10">' +
-                    Number(item.total_puertos || 0) + ' puertos · ' + Number(item.puertos_enlazados || 0) + ' enlazados</text>' +
+                '<title>' + title + '</title><circle cx="36" cy="36" r="35" fill="#142239" stroke="#3b536f"/>' +
+                (safeIcon ? '<image href="' + escapeHtml(safeIcon) + '" x="10" y="10" width="52" height="52" preserveAspectRatio="xMidYMid meet"/>' : '') +
                 '</g>';
         }).join('');
 
@@ -862,23 +870,27 @@
             if (Math.abs(pa.x - pb.x) < 80) {
                 const upper = pa.y <= pb.y ? pa : pb;
                 const lower = upper === pa ? pb : pa;
-                const laneX = Math.max(pa.x, pb.x) + 270 + (index % 4) * 14;
-                pathData = 'M ' + (upper.x + 119) + ' ' + (upper.y + 112) +
-                    ' H ' + laneX + ' V ' + lower.y + ' H ' + (lower.x + 119);
+                const laneX = Math.max(pa.x, pb.x) + 100 + (index % 4) * 14;
+                pathData = 'M ' + (upper.x + 36) + ' ' + (upper.y + 72) +
+                    ' H ' + laneX + ' V ' + lower.y + ' H ' + (lower.x + 36);
             } else {
                 const aIsLeft = pa.x < pb.x;
-                const x1 = aIsLeft ? pa.x + 238 : pa.x;
-                const x2 = aIsLeft ? pb.x : pb.x + 238;
-                const y1 = pa.y + 56;
-                const y2 = pb.y + 56;
+                const x1 = aIsLeft ? pa.x + 72 : pa.x;
+                const x2 = aIsLeft ? pb.x : pb.x + 72;
+                const y1 = pa.y + 36;
+                const y2 = pb.y + 36;
                 const mid = (x1 + x2) / 2;
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + mid + ' V ' + y2 + ' H ' + x2;
             }
-            const fiber = String(link.medio_origen || '').toUpperCase().includes('FIBRA');
-            const color = fiber ? '#38bdf8' : '#fb7185';
-            const dash = fiber ? '' : ' stroke-dasharray="8 6"';
+            const fiber = mediumKey(link) === 'fiber';
+            const color = '#2563eb';
+            const dash = fiber ? ' stroke-dasharray="8 6"' : '';
+            const speedText = escapeHtml(speedLabel(link));
+            const labelX = (pa.x + pb.x) / 2 + 36;
+            const labelY = (pa.y + pb.y) / 2 + 30;
             return '<path d="' + pathData +
-                '" fill="none" stroke="' + color + '" stroke-width="3"' + dash + '/>';
+                '" fill="none" stroke="' + color + '" stroke-width="3"' + dash + '/>' +
+                '<text x="' + labelX + '" y="' + labelY + '" text-anchor="middle" fill="#dbeafe" stroke="#08111f" stroke-width="4" paint-order="stroke" font-size="10">' + speedText + '</text>';
         }).join('');
 
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +

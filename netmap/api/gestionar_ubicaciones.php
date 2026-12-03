@@ -109,10 +109,15 @@ try {
 
     if ($accion === 'agregar_piso') {
         $idSede = (int)($_POST['id_sede'] ?? 0);
-        $numero = texto('numero_piso', 50);
+        $numeroIngresado = texto('numero_piso', 10);
+        if (!preg_match('/^-?\d+$/D', $numeroIngresado)) {
+            responder(['estado' => 'error', 'mensaje' => 'El piso debe ser un número entero.'], 422);
+        }
+        $numeroIngresado = (string)(int)$numeroIngresado;
+        $numero = 'Piso ' . $numeroIngresado;
         if ($idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Selecciona una sede válida.'], 422);
-        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?)");
-        $check->bind_param('is', $idSede, $numero);
+        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND (LOWER(numero_piso) = LOWER(?) OR numero_piso = ?)");
+        $check->bind_param('iss', $idSede, $numero, $numeroIngresado);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ese piso ya existe en la sede seleccionada.'], 409);
         $stmt = $conexion->prepare("INSERT INTO pisos (id_sede, numero_piso) VALUES (?, ?)");
@@ -124,10 +129,15 @@ try {
     if ($accion === 'editar_piso') {
         $id = (int)($_POST['id_piso'] ?? 0);
         $idSede = (int)($_POST['id_sede'] ?? 0);
-        $numero = texto('numero_piso', 50);
+        $numeroIngresado = texto('numero_piso', 10);
+        if (!preg_match('/^-?\d+$/D', $numeroIngresado)) {
+            responder(['estado' => 'error', 'mensaje' => 'El piso debe ser un número entero.'], 422);
+        }
+        $numeroIngresado = (string)(int)$numeroIngresado;
+        $numero = 'Piso ' . $numeroIngresado;
         if ($id < 1 || $idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Piso o sede no válidos.'], 422);
-        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?) AND id_piso <> ?");
-        $check->bind_param('isi', $idSede, $numero, $id);
+        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND (LOWER(numero_piso) = LOWER(?) OR numero_piso = ?) AND id_piso <> ?");
+        $check->bind_param('issi', $idSede, $numero, $numeroIngresado, $id);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ya existe ese nombre de piso en la sede.'], 409);
         $stmt = $conexion->prepare("UPDATE pisos SET id_sede = ?, numero_piso = ? WHERE id_piso = ?");

@@ -67,6 +67,7 @@ $sqlEnlaces = "
         en.id_enlace,
         en.estilo_linea,
         en.color_linea,
+        en.velocidad_mbps,
         po.id_equipo AS id_equipo_origen,
         po.numero_puerto AS puerto_origen,
         po.medio AS medio_origen,

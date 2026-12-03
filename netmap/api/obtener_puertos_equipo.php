@@ -37,6 +37,7 @@ $sql = "
         END AS id_equipo_conectado,
         en.estilo_linea,
         en.color_linea,
+        en.velocidad_mbps,
         CASE
             WHEN en.id_puerto_origen = pt.id_puerto THEN eq_dest.nombre_equipo
             WHEN en.id_puerto_destino = pt.id_puerto THEN eq_orig.nombre_equipo
