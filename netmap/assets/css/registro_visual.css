@@ -148,6 +148,31 @@ html.netmap-dark .icon-preview, html.netmap-dark .icon-drop { color:#e8edf5!impo
     white-space: nowrap;
 }
 .floating-actions button.active { outline: 2px solid #a78bfa; }
+
+/* Acciones flotantes en el lateral, junto a los atajos de desplazamiento. */
+.floating-actions {
+    left: auto;
+    right: 60px;
+    bottom: 78px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: min(230px, calc(100vw - 90px));
+    max-width: calc(100vw - 90px);
+    max-height: 62vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transform: none;
+}
+.floating-actions button {
+    width: 100%;
+    text-align: left;
+}
+body .floating-navigation {
+    right: 12px;
+    bottom: 78px;
+    flex-direction: column;
+}
 body .floating-navigation {
     right: 12px;
     bottom: 78px;
