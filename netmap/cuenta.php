@@ -7,6 +7,8 @@ $error = '';
 $message = '';
 $username = (string)$user['nombre_usuario'];
 $email = (string)($user['correo'] ?? '');
+$fullName = (string)($user['nombre_completo'] ?? '');
+$identification = (string)($user['identificacion'] ?? '');
 $schemaReady = auth_schema_ready($conexion);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -14,12 +16,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         auth_verify_csrf();
         $username = strtolower(trim((string)($_POST['nombre_usuario'] ?? '')));
         $email = trim((string)($_POST['correo'] ?? ''));
+        $fullName = trim((string)($_POST['nombre_completo'] ?? ''));
+        $identification = trim((string)($_POST['identificacion'] ?? ''));
         $currentPassword = (string)($_POST['password_actual'] ?? '');
         $newPassword = (string)($_POST['password_nueva'] ?? '');
         $confirmation = (string)($_POST['confirmar_password'] ?? '');
 
         if (!preg_match('/^[a-z0-9._-]{3,40}$/', $username)) {
             throw new InvalidArgumentException('El usuario debe tener entre 3 y 40 caracteres: letras, números, punto, guion o guion bajo.');
+        }
+        if (mb_strlen($fullName, 'UTF-8') > 150) {
+            throw new InvalidArgumentException('El nombre completo no puede superar 150 caracteres.');
+        }
+        if (mb_strlen($identification, 'UTF-8') > 50) {
+            throw new InvalidArgumentException('La identificación no puede superar 50 caracteres.');
         }
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new InvalidArgumentException('El correo no tiene un formato válido.');
@@ -54,15 +64,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : password_hash($newPassword, PASSWORD_DEFAULT);
             $emailValue = $email === '' ? null : $email;
             $update = $conexion->prepare(
-                'UPDATE usuarios SET nombre_usuario = ?, correo = ?, password_hash = ? WHERE id_usuario = ?'
+                'UPDATE usuarios SET nombre_usuario = ?, nombre_completo = ?, identificacion = ?, correo = ?, password_hash = ? WHERE id_usuario = ?'
             );
             if (!$update) {
                 throw new RuntimeException('No se pudo preparar la actualización de la cuenta: ' . $conexion->error);
             }
-            $update->bind_param('sssi', $username, $emailValue, $passwordHash, $userId);
+            $update->bind_param('sssssi', $username, $fullName, $identification, $emailValue, $passwordHash, $userId);
             $update->execute();
             $update->close();
-            auth_record_user_change($conexion, 'MODIFICACION', $userId, 'Actualización de credenciales propias');
+            auth_record_user_change($conexion, 'MODIFICACION', $userId, 'Actualización de perfil y credenciales propias');
             $conexion->commit();
             $_SESSION['nombre_usuario'] = $username;
             $message = 'Tu cuenta se actualizó correctamente.';
@@ -135,6 +145,14 @@ $flash = auth_take_flash();
         <div class="auth-field">
             <label for="nombre_usuario">Usuario</label>
             <input id="nombre_usuario" name="nombre_usuario" minlength="3" maxlength="40" pattern="[A-Za-z0-9._-]+" autocomplete="username" required value="<?= auth_escape($username) ?>">
+        </div>
+        <div class="auth-field">
+            <label for="nombre_completo">Nombre completo</label>
+            <input id="nombre_completo" name="nombre_completo" maxlength="150" autocomplete="name" value="<?= auth_escape($fullName) ?>">
+        </div>
+        <div class="auth-field">
+            <label for="identificacion">Identificación</label>
+            <input id="identificacion" name="identificacion" maxlength="50" autocomplete="off" value="<?= auth_escape($identification) ?>">
         </div>
         <div class="auth-field">
             <label for="correo">Correo (opcional)</label>
