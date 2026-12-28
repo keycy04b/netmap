@@ -82,21 +82,56 @@ Cada computadora conserva una copia local y sincroniza los cambios con otras cop
 - **Desventajas:** hay que resolver conflictos cuando dos personas modifican lo mismo, duplicados, orden de cambios y posibles pérdidas de sincronización. No es recomendable asumir que una copia local es un respaldo seguro.
 - **Adecuada si:** trabajar sin conexión es un requisito explícito.
 
-## Recomendación inicial
+## Decisiones confirmadas para la implementación
 
-Evaluar primero la **opción B**: servidor central como fuente única de información, auditoría consistente y versiones recuperables antes de las operaciones seleccionadas. Complementarla con respaldos programados independientes y verificados. Así se evita empezar con sincronización de copias locales y sus conflictos, pero se conserva una ruta de crecimiento.
+**Se aprueba la opción B, ampliada con funcionamiento local sin conexión.** El servidor será la fuente central cuando esté disponible, pero NetMap deberá permitir continuar trabajando localmente bajo una advertencia visible y sincronizar los cambios pendientes cuando regrese la conexión.
 
-La opción C puede considerarse más adelante si se confirma que se necesita reconstruir cualquier estado a partir de un historial exhaustivo. La opción D solo debería abordarse si el trabajo sin conexión es imprescindible.
+### Requisitos confirmados
 
-## Decisiones que conviene cerrar antes de implementar los respaldos
+1. **Trabajo sin conexión:** permitirlo con una advertencia visible. Los cambios locales deben quedar identificados como pendientes, no como confirmados por el servidor. Al recuperar conexión, sincronizarlos y mostrar el resultado.
+2. **Recuperación:** respaldar la base de datos y permitir recuperar tanto registros individuales como la base de datos completa. Las imágenes y demás archivos subidos también forman parte del respaldo.
+3. **Retención:** conservar versiones y respaldos durante 15 días.
+4. **Restauraciones:** no requieren aprobación previa, pero cada restauración debe generar un registro de auditoría con fecha, responsable, alcance y resultado.
+5. **Auditoría por roles:**
+   - Usuario: ve sus propios cambios con detalle. Los cambios de otros usuarios pueden aparecer como avisos generales, sin nombres, identificaciones ni detalles de los cambios.
+   - Administrador: ve la auditoría detallada del alcance que administra.
+   - Superadministrador: ve la auditoría global detallada, incluidos usuarios e identificaciones.
+6. **Buscador:** debe servir para los módulos a los que el usuario tenga permiso, permitir seleccionar en cuáles módulos buscar y reunir los filtros de listados y auditoría: fechas y horas, acciones, elementos, sedes, pisos, equipos, puertos, enlaces, resultados y rangos disponibles. Los filtros de usuario e identificación solo se muestran a roles autorizados.
+7. **Datos de cuenta:** incluir nombre completo e identificación además del nombre de usuario y correo.
 
-1. ¿Se necesita trabajar sin conexión o todas las computadoras tendrán acceso al servidor?
-2. ¿La recuperación debe aplicarse a un registro individual, a un conjunto de cambios o a toda la aplicación?
-3. ¿Qué entidades y archivos deben quedar versionados?
-4. ¿Cuánto tiempo se conservarán las versiones y quién podrá restaurarlas?
-5. ¿Una restauración requerirá aprobación y deberá quedar registrada como una nueva acción?
-6. ¿Qué objetivo de pérdida máxima de datos y tiempo de recuperación se considera aceptable?
-7. ¿Dónde se guardarán copias independientes del servidor y cómo se comprobará periódicamente que pueden restaurarse?
+### Sincronización local
+
+La implementación deberá utilizar almacenamiento local del navegador (IndexedDB) y una cola persistente de operaciones pendientes. Cada operación tendrá un identificador único para evitar duplicados al reintentar. Antes de aplicar un cambio sincronizado, el servidor comprobará la versión del registro para detectar conflictos. Ningún conflicto podrá sobrescribir silenciosamente el trabajo de otro usuario.
+
+La interfaz debe distinguir claramente:
+- Conectado y sincronizado.
+- Sin conexión; cambios guardados localmente y pendientes.
+- Sincronizando.
+- Conflicto que requiere revisión.
+- Error de sincronización.
+
+La sincronización offline requiere pruebas específicas en los formularios y operaciones de escritura; almacenar páginas en caché por sí solo no cumple este requisito.
+
+### Recuperación y respaldos
+
+Se guardará una versión recuperable del estado anterior antes de las operaciones importantes, además de respaldos completos programados. Se respaldarán la base de datos y los archivos subidos. Se conservarán 15 días y se probará periódicamente la restauración.
+
+La ubicación externa definitiva de los respaldos queda pendiente. Google Drive puede evaluarse como destino externo mediante su API, con cifrado previo; no debe utilizarse como base de datos ni como almacenamiento operativo compartido. Gmail no es un destino de respaldos.
+
+### Objetivos operativos propuestos
+
+- **RPO:** objetivo de cero pérdida de operaciones que el servidor ya confirmó. Los cambios aún locales y pendientes deben conservarse en el dispositivo hasta que el servidor confirme su recepción.
+- **RTO:** objetivo inicial de recuperar el servicio en un máximo de 4 horas después de una falla, sujeto a pruebas y capacidad real de infraestructura.
+
+El alojamiento externo y la selección del proveedor quedan aplazados. La etapa actual se trabaja en local con XAMPP; no se configurará ningún servicio de nube hasta decidirlo expresamente.
+
+### Implementación por etapas
+
+1. Unificar navegación y perfil de cuenta.
+2. Completar auditoría por roles y buscador integrado con filtros.
+3. Implementar versiones previas, respaldos de base de datos y archivos, retención y restauración auditada.
+4. Implementar almacenamiento local, cola offline, reintentos y resolución de conflictos.
+5. Probar desconexión, reconexión, duplicados, conflictos entre usuarios y restauración completa antes de considerar la función lista.
 
 ## Borrador de correo
 
