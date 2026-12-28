@@ -8,16 +8,16 @@
 .auth-nav {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
     flex-wrap: wrap;
-    padding: 12px clamp(14px, 3vw, 28px);
+    padding: 13px 20px;
     background: linear-gradient(110deg, #142944, #1b3858);
     border-bottom: 2px solid #38bdf8;
     color: #fff;
 }
 
 .auth-nav .brand {
-    margin-right: auto;
+    margin-right: 12px;
     color: #fff;
     font-weight: 850;
     text-decoration: none;
@@ -25,7 +25,7 @@
 
 .auth-nav a,
 .auth-nav button {
-    padding: 8px 12px;
+    padding: 10px 13px;
     border: 1px solid #607c9d;
     border-radius: 9px;
     background: #233e5d;
