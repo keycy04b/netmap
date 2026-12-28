@@ -659,3 +659,31 @@ body.fiber-module .equipment-card:hover { border-color: #a4506d; }
 @media print {
     body.fiber-module .netmap-logout { display: none; }
 }
+
+
+/* Encabezado común: mismo lenguaje visual en pantallas principales. */
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 58px;
+    padding: 12px 20px;
+    color: #fff;
+    background: linear-gradient(110deg, #142944, #1b3858);
+    border-bottom: 2px solid #38bdf8;
+}
+.app-header > strong { font-weight: 850; color: #fff; }
+.app-header > span { flex: 1; color: #e5edf9; }
+.app-header a {
+    padding: 10px 13px;
+    border: 1px solid #607c9d;
+    border-radius: 9px;
+    background: #233e5d;
+    color: #e5edf9;
+    text-decoration: none;
+}
+@media (max-width: 650px) {
+    .app-header { gap: 8px; padding: 10px; }
+    .app-header > span { flex-basis: 100%; order: 3; }
+}
