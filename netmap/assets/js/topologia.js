@@ -431,14 +431,17 @@
             path.style.pointerEvents = 'stroke';
             linksSvg.appendChild(path);
 
-            const label = document.createElementNS(NS, 'text');
-            label.setAttribute('x', String(labelX));
-            label.setAttribute('y', String(labelY));
-            label.setAttribute('text-anchor', 'middle');
-            label.textContent = (link.members
-                ? mediumLabel(medium) + (link.members.length > 1 ? ' ×' + link.members.length : '')
-                : '') + (link.members ? ' · ' : '') + speedLabel(link);
-            linksSvg.appendChild(label);
+            // La velocidad se conserva en las tarjetas y en el inspector del enlace,
+            // pero no se dibuja sobre las líneas de la topología.
+            if (link.members) {
+                const label = document.createElementNS(NS, 'text');
+                label.setAttribute('x', String(labelX));
+                label.setAttribute('y', String(labelY));
+                label.setAttribute('text-anchor', 'middle');
+                label.textContent = mediumLabel(medium) +
+                    (link.members.length > 1 ? ' ×' + link.members.length : '');
+                linksSvg.appendChild(label);
+            }
 
             if (!link.groupKey && !link.members) {
                 const addPortLabel = (x, y, port, anchor) => {
