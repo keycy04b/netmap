@@ -635,3 +635,27 @@
 .topo-node-link-summary:hover,
 .topo-node-link-summary.inspect-active { outline: 2px solid #facc15; }
 .topology-page.theme-light .topo-node-link-summary { background: #f1f5f9; color: #172033; border-color: #cbd5e1; }
+
+
+/* La barra superior comparte el mismo estilo visual del resto de NetMap. */
+.topology-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 58px;
+    padding: 12px 20px;
+    color: #fff;
+    background: linear-gradient(110deg, #142944, #1b3858);
+    border-bottom: 2px solid #38bdf8;
+}
+.topology-header strong { font-weight: 850; color: #fff; }
+.topology-header span { flex: 1; color: #e5edf9; }
+.topology-header a {
+    padding: 10px 13px;
+    border: 1px solid #607c9d;
+    border-radius: 9px;
+    background: #233e5d;
+    color: #e5edf9;
+    text-decoration: none;
+}
