@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
+header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 function responder(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
@@ -73,7 +75,9 @@ try {
         $stmt = $conexion->prepare("INSERT INTO sedes (nombre_sede, descripcion) VALUES (?, ?)");
         $stmt->bind_param('ss', $nombre, $descripcion);
         $stmt->execute();
-        responder(['estado' => 'ok', 'mensaje' => 'Sede agregada correctamente.', 'id' => $conexion->insert_id]);
+        $id = (int)$conexion->insert_id;
+        netmapAudit($conexion, 'INSERCION', 'SEDE', $id, 'Sede creada.', ['nombre' => $nombre]);
+        responder(['estado' => 'ok', 'mensaje' => 'Sede agregada correctamente.', 'id' => $id]);
     }
 
     if ($accion === 'editar_sede') {
@@ -87,6 +91,7 @@ try {
         if ($stmt->affected_rows === 0 && $stmt->errno) {
             responder(['estado' => 'error', 'mensaje' => 'No se pudo actualizar la sede.'], 500);
         }
+        netmapAudit($conexion, 'MODIFICACION', 'SEDE', $id, 'Sede actualizada.', ['nombre' => $nombre]);
         responder(['estado' => 'ok', 'mensaje' => 'Sede actualizada correctamente.']);
     }
 
@@ -104,35 +109,49 @@ try {
         $stmt->bind_param('i', $id);
         $stmt->execute();
         if ($stmt->affected_rows < 1) responder(['estado' => 'error', 'mensaje' => 'La sede no existe o ya fue eliminada.'], 404);
+        netmapAudit($conexion, 'ELIMINACION', 'SEDE', $id, 'Sede eliminada.');
         responder(['estado' => 'ok', 'mensaje' => 'Sede eliminada correctamente.']);
     }
 
     if ($accion === 'agregar_piso') {
         $idSede = (int)($_POST['id_sede'] ?? 0);
-        $numero = texto('numero_piso', 50);
+        $numeroIngresado = texto('numero_piso', 10);
+        if (!preg_match('/^-?\d+$/D', $numeroIngresado)) {
+            responder(['estado' => 'error', 'mensaje' => 'El piso debe ser un número entero.'], 422);
+        }
+        $numeroIngresado = (string)(int)$numeroIngresado;
+        $numero = 'Piso ' . $numeroIngresado;
         if ($idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Selecciona una sede válida.'], 422);
-        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?)");
-        $check->bind_param('is', $idSede, $numero);
+        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND (LOWER(numero_piso) = LOWER(?) OR numero_piso = ?)");
+        $check->bind_param('iss', $idSede, $numero, $numeroIngresado);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ese piso ya existe en la sede seleccionada.'], 409);
         $stmt = $conexion->prepare("INSERT INTO pisos (id_sede, numero_piso) VALUES (?, ?)");
         $stmt->bind_param('is', $idSede, $numero);
         $stmt->execute();
-        responder(['estado' => 'ok', 'mensaje' => 'Piso agregado correctamente.', 'id' => $conexion->insert_id]);
+        $id = (int)$conexion->insert_id;
+        netmapAudit($conexion, 'INSERCION', 'PISO', $id, 'Piso creado.', ['numero' => $numero, 'id_sede' => $idSede]);
+        responder(['estado' => 'ok', 'mensaje' => 'Piso agregado correctamente.', 'id' => $id]);
     }
 
     if ($accion === 'editar_piso') {
         $id = (int)($_POST['id_piso'] ?? 0);
         $idSede = (int)($_POST['id_sede'] ?? 0);
-        $numero = texto('numero_piso', 50);
+        $numeroIngresado = texto('numero_piso', 10);
+        if (!preg_match('/^-?\d+$/D', $numeroIngresado)) {
+            responder(['estado' => 'error', 'mensaje' => 'El piso debe ser un número entero.'], 422);
+        }
+        $numeroIngresado = (string)(int)$numeroIngresado;
+        $numero = 'Piso ' . $numeroIngresado;
         if ($id < 1 || $idSede < 1) responder(['estado' => 'error', 'mensaje' => 'Piso o sede no válidos.'], 422);
-        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND LOWER(numero_piso) = LOWER(?) AND id_piso <> ?");
-        $check->bind_param('isi', $idSede, $numero, $id);
+        $check = $conexion->prepare("SELECT id_piso FROM pisos WHERE id_sede = ? AND (LOWER(numero_piso) = LOWER(?) OR numero_piso = ?) AND id_piso <> ?");
+        $check->bind_param('issi', $idSede, $numero, $numeroIngresado, $id);
         $check->execute();
         if ($check->get_result()->num_rows > 0) responder(['estado' => 'error', 'mensaje' => 'Ya existe ese nombre de piso en la sede.'], 409);
         $stmt = $conexion->prepare("UPDATE pisos SET id_sede = ?, numero_piso = ? WHERE id_piso = ?");
         $stmt->bind_param('isi', $idSede, $numero, $id);
         $stmt->execute();
+        netmapAudit($conexion, 'MODIFICACION', 'PISO', $id, 'Piso actualizado.', ['numero' => $numero, 'id_sede' => $idSede]);
         responder(['estado' => 'ok', 'mensaje' => 'Piso actualizado correctamente.']);
     }
 
@@ -150,6 +169,7 @@ try {
         $stmt->bind_param('i', $id);
         $stmt->execute();
         if ($stmt->affected_rows < 1) responder(['estado' => 'error', 'mensaje' => 'El piso no existe o ya fue eliminado.'], 404);
+        netmapAudit($conexion, 'ELIMINACION', 'PISO', $id, 'Piso eliminado.');
         responder(['estado' => 'ok', 'mensaje' => 'Piso eliminado correctamente.']);
     }
 

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
+require_once __DIR__ . '/text_utils.php';
 
 function respuestaEdicion(int $codigo, array $datos): never
 {
@@ -21,7 +23,7 @@ $marca = trim((string)($datos['marca'] ?? ''));
 $modelo = trim((string)($datos['modelo'] ?? ''));
 $serial = strtoupper(trim((string)($datos['serial'] ?? '')));
 $ip = trim((string)($datos['direccion_ip'] ?? ''));
-$observaciones = trim((string)($datos['observaciones'] ?? ''));
+$observaciones = netmapCapitalizeFirst((string)($datos['observaciones'] ?? ''));
 $icono = trim((string)($datos['icono'] ?? ''));
 $tipo = filter_var($datos['id_tipo_equipo'] ?? null, FILTER_VALIDATE_INT);
 $piso = filter_var($datos['id_piso'] ?? null, FILTER_VALIDATE_INT);
@@ -44,11 +46,14 @@ foreach ($grupos as $indice => $grupo) {
     $secciones = filter_var($grupo['secciones'] ?? null, FILTER_VALIDATE_INT);
     $alcance = strtoupper(trim((string)($grupo['alcance'] ?? '')));
     $medio = strtoupper(trim((string)($grupo['medio'] ?? '')));
-    if (!$idGrupo || isset($idsGrupo[$idGrupo]) || !$cantidad || $cantidad > 128 ||
+    if (!$idGrupo || isset($idsGrupo[$idGrupo]) || !$cantidad || $cantidad > 512 ||
         !$secciones || $secciones > $cantidad ||
         !in_array($alcance, ['LAN', 'WAN'], true) ||
         !in_array($medio, ['UTP', 'FIBRA'], true)) {
         respuestaEdicion(400, ['estado' => 'error', 'mensaje' => 'Revisa la cantidad, secciones, alcance y medio físico de cada grupo.']);
+    }
+    if ($netmapModuleKey === 'fibra' && ($medio !== 'FIBRA' || $cantidad % 12 !== 0 || $secciones !== intdiv($cantidad, 12))) {
+        respuestaEdicion(400, ['estado' => 'error', 'mensaje' => 'En Fibra cada sección física debe contener exactamente 12 puertos.']);
     }
     $idsGrupo[$idGrupo] = true;
     $totalPuertos += $cantidad;
@@ -75,11 +80,21 @@ foreach (($datos['enlaces_confirmados'] ?? []) as $idEnlace) {
 
 $conexion->begin_transaction();
 try {
-    $bloquearEquipo = $conexion->prepare('SELECT id_equipo FROM equipos WHERE id_equipo=? FOR UPDATE');
-    $bloquearEquipo->bind_param('i', $idEquipo);
+    $bloquearEquipo = $conexion->prepare(
+        'SELECT e.id_equipo FROM equipos e
+         INNER JOIN tipos_equipo t ON t.id_tipo_equipo=e.id_tipo_equipo
+         WHERE e.id_equipo=? AND t.id_modulo=? FOR UPDATE'
+    );
+    $bloquearEquipo->bind_param('ii', $idEquipo, $netmapModuleId);
     $bloquearEquipo->execute();
     if (!$bloquearEquipo->get_result()->fetch_assoc()) {
         throw new RuntimeException('No se encontró el equipo que deseas editar.');
+    }
+    $validarTipo = $conexion->prepare('SELECT id_tipo_equipo FROM tipos_equipo WHERE id_tipo_equipo=? AND id_modulo=?');
+    $validarTipo->bind_param('ii', $tipo, $netmapModuleId);
+    $validarTipo->execute();
+    if (!$validarTipo->get_result()->fetch_assoc()) {
+        throw new RuntimeException('El tipo de equipo no pertenece a este módulo.');
     }
 
     $buscarPuertos = $conexion->prepare(
@@ -243,6 +258,14 @@ try {
         $tipo, $piso, $totalPuertos, $idEquipo
     );
     $actualizarEquipo->execute();
+    netmapAudit(
+        $conexion,
+        'MODIFICACION',
+        'EQUIPO',
+        $idEquipo,
+        'Datos del equipo y configuración de puertos actualizados.',
+        ['puertos' => $totalPuertos, 'enlaces_eliminados' => count($idsAfectados)]
+    );
     $conexion->commit();
 
     respuestaEdicion(200, [

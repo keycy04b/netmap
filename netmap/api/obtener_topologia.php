@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 function topologiaJsonError(string $message, int $status = 500): never
 {
@@ -59,6 +60,7 @@ $sqlEquipos = "
     LEFT JOIN tipos_equipo t ON t.id_tipo_equipo = e.id_tipo_equipo
     LEFT JOIN pisos p ON p.id_piso = e.id_piso
     LEFT JOIN sedes s ON s.id_sede = p.id_sede
+    WHERE t.id_modulo = " . (int)$netmapModuleId . "
     ORDER BY s.nombre_sede, p.numero_piso, e.id_equipo
 ";
 
@@ -67,6 +69,7 @@ $sqlEnlaces = "
         en.id_enlace,
         en.estilo_linea,
         en.color_linea,
+        en.velocidad_mbps,
         po.id_equipo AS id_equipo_origen,
         po.numero_puerto AS puerto_origen,
         po.medio AS medio_origen,
@@ -76,10 +79,21 @@ $sqlEnlaces = "
     FROM enlaces en
     INNER JOIN puertos po ON po.id_puerto = en.id_puerto_origen
     INNER JOIN puertos pd ON pd.id_puerto = en.id_puerto_destino
+    INNER JOIN equipos eo ON eo.id_equipo = po.id_equipo
+    INNER JOIN tipos_equipo to_tipo ON to_tipo.id_tipo_equipo = eo.id_tipo_equipo
+    INNER JOIN equipos ed ON ed.id_equipo = pd.id_equipo
+    INNER JOIN tipos_equipo td_tipo ON td_tipo.id_tipo_equipo = ed.id_tipo_equipo
+    WHERE to_tipo.id_modulo = " . (int)$netmapModuleId . "
+      AND td_tipo.id_modulo = " . (int)$netmapModuleId . "
     ORDER BY en.id_enlace
 ";
 
-$resultEquipos = $conexion->query($sqlEquipos);
+$resultEquipos = null;
+try {
+    $resultEquipos = $conexion->query($sqlEquipos);
+} catch (mysqli_sql_exception $error) {
+    topologiaJsonError('No se pudieron consultar los equipos. Verifica que la base de datos tenga aplicada la migración 003.');
+}
 if (!$resultEquipos) {
     topologiaJsonError('No se pudieron consultar los equipos: ' . $conexion->error);
 }
@@ -118,7 +132,12 @@ while ($row = $resultEquipos->fetch_assoc()) {
     $equipos[] = $row;
 }
 
-$resultEnlaces = $conexion->query($sqlEnlaces);
+$resultEnlaces = null;
+try {
+    $resultEnlaces = $conexion->query($sqlEnlaces);
+} catch (mysqli_sql_exception $error) {
+    topologiaJsonError('No se pudieron consultar los enlaces. Verifica que la base de datos tenga aplicada la migración 003.');
+}
 if (!$resultEnlaces) {
     topologiaJsonError('No se pudieron consultar los enlaces: ' . $conexion->error);
 }

@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/api/conexion.php';
+require_once __DIR__ . '/includes/require_red_module.php';
 header('Content-Type: text/html; charset=utf-8');
+$moduleQuery = $netmapModuleKey === 'fibra' ? '?modulo=fibra' : '';
 $conexion->close();
 ?>
 <!doctype html>
@@ -8,24 +10,24 @@ $conexion->close();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NetMap · Topología</title>
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
+    <title>NetMap · Topología · <?= $netmapModuleKey === 'fibra' ? 'Fibra' : 'Red' ?></title>
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
     <link rel="stylesheet" href="assets/css/topologia.css">
-    <script src="assets/js/netmap_global.js" defer></script>
-    <script src="assets/js/topologia.js" defer></script>
+    <script src="assets/js/netmap_global.js?v=<?= filemtime(__DIR__ . '/assets/js/netmap_global.js') ?>" defer></script>
+    <script src="assets/js/topologia.js?v=<?= filemtime(__DIR__ . '/assets/js/topologia.js') ?>" defer></script>
 </head>
 <body class="topology-page">
     <header class="app-header topology-header">
         <strong>◈ NetMap</strong>
-        <span>Topología de red · Inventario real</span>
-        <a href="index.php">Inicio</a>
+        <span>Topología de <?= $netmapModuleKey === 'fibra' ? 'fibra' : 'red' ?> · Inventario</span>
+        <a href="index.php<?= $moduleQuery ?>">Inicio</a>
     </header>
 
     <main class="topology-main">
         <section class="topology-heading">
             <div>
                 <h1>Mapa de infraestructura</h1>
-                <p></p>
+                <p>Organiza, consulta y prepara una vista exportable de los equipos y conexiones de este módulo.</p>
             </div>
             <div class="topology-filters">
                 <label>Sede
@@ -82,8 +84,8 @@ $conexion->close();
             </div>
             <aside class="map-legend">
                 <strong>Leyenda</strong>
-                <span><i class="legend-line fiber"></i> Fibra óptica</span>
-                <span><i class="legend-line ethernet"></i> Ethernet / UTP</span>
+                <span><i class="legend-line fiber"></i> Fibra óptica · rojo discontinuo</span>
+                <span><i class="legend-line ethernet"></i> Ethernet / UTP · azul continuo</span>
                 <span><i class="legend-dot linked"></i> Equipo con enlaces</span>
                 <span><i class="legend-dot free"></i> Sin enlaces registrados</span>
                 <p>Arrastra las tarjetas para ajustar el mapa. La posición se guarda en el inventario.</p>
@@ -97,7 +99,7 @@ $conexion->close();
             <header class="registration-dialog-head">
                 <div>
                     <strong id="registrationTitle">Registrar equipos y preparar enlaces</strong>
-                    <p>Se utiliza el mismo formulario y proceso de guardado de equipos_agregar.php.</p>
+                    <p>Se utiliza el formulario y proceso de guardado del módulo activo.</p>
                 </div>
                 <button type="button" id="btnCloseRegistration" aria-label="Cerrar ventana">×</button>
             </header>

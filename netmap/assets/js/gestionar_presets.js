@@ -2,6 +2,8 @@
     'use strict';
 
     const $ = (selector, root = document) => root.querySelector(selector);
+    const moduleUrl = path => window.netmapModuleUrl ? window.netmapModuleUrl(path) : path;
+    const isFiberModule = window.netmapModuleKey === 'fibra';
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[char]));
@@ -10,9 +12,32 @@
     let selectedImageUrl = '';
     let previewUrl = '';
     let imageSuggestionsAvailable = false;
+    if (isFiberModule) {
+        document.body.classList.add('fiber-module');
+        const presetForm = $('#presetForm');
+        const medium = presetForm.elements.medio;
+        const quantity = presetForm.elements.cantidad;
+        const sections = presetForm.elements.secciones;
+        medium.value = 'FIBRA';
+        medium.disabled = true;
+        quantity.min = '12';
+        quantity.max = '504';
+        quantity.step = '12';
+        quantity.value = '24';
+        sections.disabled = true;
+        sections.value = '2';
+        quantity.addEventListener('input', () => {
+            const count = Number(quantity.value);
+            sections.value = Number.isInteger(count) && count >= 12 && count <= 504 && count % 12 === 0
+                ? String(count / 12)
+                : '';
+        });
+        const backLink = document.querySelector('header a[href="equipos_agregar.php"]');
+        if (backLink) backLink.href = moduleUrl('equipos_agregar.php');
+    }
 
     async function request(url, options = {}) {
-        const response = await fetch(url, options);
+        const response = await fetch(moduleUrl(url), options);
         const body = await response.text();
         let data;
         try { data = JSON.parse(body); }
@@ -162,6 +187,15 @@
     $('#presetForm').addEventListener('submit', async event => {
         event.preventDefault();
         const data = Object.fromEntries(new FormData(event.currentTarget));
+        if (isFiberModule) {
+            data.medio = 'FIBRA';
+            const quantity = Number(data.cantidad);
+            if (!Number.isInteger(quantity) || quantity < 12 || quantity > 504 || quantity % 12 !== 0) {
+                $('#presetMessage').textContent = 'En Fibra la cantidad debe ser múltiplo de 12 (máximo 504).';
+                return;
+            }
+            data.secciones = String(quantity / 12);
+        }
         try {
             const result = await request('api/gestionar_presets_puertos.php', {
                 method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(data)

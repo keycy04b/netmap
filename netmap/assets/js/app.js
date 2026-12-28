@@ -1,13 +1,14 @@
 document.addEventListener("DOMContentLoaded", () => {
     console.log("¡NetMap iniciado correctamente!");
+    const moduleUrl = path => window.netmapModuleUrl ? window.netmapModuleUrl(path) : path;
     
-    cargarCatalogos();
-    cargarEquipos();
+    cargarCatalogos(moduleUrl);
+    cargarEquipos(moduleUrl);
 });
 
-async function cargarCatalogos() {
+async function cargarCatalogos(moduleUrl = path => path) {
     try {
-        let respuesta = await fetch("api/obtener_catalogos.php");
+        let respuesta = await fetch(moduleUrl("api/obtener_catalogos.php"));
         let datos = await respuesta.json();
         console.log("Catálogos recibidos:", datos);
     } catch (error) {
@@ -15,9 +16,9 @@ async function cargarCatalogos() {
     }
 }
 
-async function cargarEquipos() {
+async function cargarEquipos(moduleUrl = path => path) {
     try {
-        let respuesta = await fetch("api/obtener_equipos.php");
+        let respuesta = await fetch(moduleUrl("api/obtener_equipos.php"));
         let equipos = await respuesta.json();
         
         console.log("Equipos recibidos desde la base de datos:", equipos);

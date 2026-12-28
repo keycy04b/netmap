@@ -1,21 +1,24 @@
 <?php
 // NetMap: registro de equipos, iconos, grupos de puertos y enlaces.
+require_once __DIR__ . '/includes/require_red_module.php';
 $modoInsertado = isset($_GET['embed']) && $_GET['embed'] === '1';
+$moduleQuery = $netmapModuleKey === 'fibra' ? '?modulo=fibra' : '';
 ?>
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NetMap · Registrar equipos</title>
+    <title>NetMap · Registrar equipos de <?= htmlspecialchars($netmapModuleKey === 'fibra' ? 'Fibra' : 'Red', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="assets/css/registro_visual.css">
     <link rel="stylesheet" href="assets/css/registro_visual_mejoras.css">
     <link rel="stylesheet" href="assets/css/registro_visual_ajustes_fase2.css">
     <link rel="stylesheet" href="assets/css/ajustes_sugerencias.css">
     <link rel="stylesheet" href="assets/css/ajustes_fase_siguiente.css">
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
-    <script src="assets/js/netmap_global.js" defer></script>
-    <script src="assets/js/registro_visual.js" defer></script>
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
+    <script src="assets/js/netmap_global.js?v=<?= filemtime(__DIR__ . '/assets/js/netmap_global.js') ?>" defer></script>
+    <script src="assets/js/link_speed_picker.js?v=<?= filemtime(__DIR__ . '/assets/js/link_speed_picker.js') ?>" defer></script>
+    <script src="assets/js/registro_visual.js?v=<?= filemtime(__DIR__ . '/assets/js/registro_visual.js') ?>" defer></script>
     <style>
         .is-embedded .netmap-nav,
         .is-embedded .app-header,
@@ -28,17 +31,17 @@ $modoInsertado = isset($_GET['embed']) && $_GET['embed'] === '1';
         .is-embedded .bottom { position: sticky; bottom: 0; z-index: 15; padding: 10px; margin: 10px -12px 0; background: rgba(8, 15, 29, .96); border-top: 1px solid #334155; }
     </style>
 </head>
-<body class="<?= $modoInsertado ? 'is-embedded' : '' ?>">
+<body class="<?= trim(($netmapModuleKey === 'fibra' ? 'fiber-module ' : '') . ($modoInsertado ? 'is-embedded' : '')) ?>">
 <header class="app-header">
     <strong>◈ NetMap</strong>
     <span>Registro de equipos</span>
-    <a href="equipos_lista.php">← Volver al listado</a>
+    <a href="equipos_lista.php<?= $moduleQuery ?>">← Volver al listado</a>
 </header>
 
 <main class="page">
     <section class="page-heading">
         <div>
-            <h1>Registrar equipos</h1>
+            <h1>Registrar equipos · <?= $netmapModuleKey === 'fibra' ? 'Fibra' : 'Red' ?></h1>
             <p>Completa los datos, elige el icono y configura los puertos.</p>
         </div>
     </section>
@@ -85,6 +88,7 @@ $modoInsertado = isset($_GET['embed']) && $_GET['embed'] === '1';
     <button type="button" id="floatToggleView">▦ Vista conjunta</button>
     <button type="button" id="floatLinkMode" data-action="link-mode">↔ Enlazar</button>
     <button type="button" id="floatStateMode" data-action="state-mode">● Cambiar estado</button>
+    <button type="button" id="floatLinkSpeedMode" data-action="link-speed-mode" aria-pressed="false">⚡ Velocidad de enlaces</button>
     <button type="button" id="floatExistingPair">⇄ Enlazar existentes</button>
 </nav>
 <div class="suggestions-overlay" id="suggestionsOverlay" hidden>

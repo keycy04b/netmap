@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 function iconResponse(int $status, array $payload): never
 {

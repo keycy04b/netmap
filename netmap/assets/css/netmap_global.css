@@ -1,9 +1,9 @@
 /* Estilos compartidos NetMap: navegación, modo oscuro y utilidades. */
 :root { --netmap-bg:#f3f6fa; --netmap-surface:#fff; --netmap-text:#172033; --netmap-muted:#64748b; --netmap-border:#dce3ec; }
 body { background:var(--netmap-bg); color:var(--netmap-text); transition:background .2s,color .2s; }
-.netmap-nav { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 18px; background:#111b2d; color:#fff; border-bottom:1px solid #2d3a50; }
-.netmap-nav .brand { font-weight:850; margin-right:10px; color:#fff; text-decoration:none; }
-.netmap-nav a,.netmap-nav button { color:#e5edf9; text-decoration:none; border:1px solid #52627a; background:#1c2a40; border-radius:8px; padding:7px 10px; font:inherit; cursor:pointer; }
+.netmap-nav { display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:13px 20px; background:linear-gradient(110deg,#142944,#1b3858); color:#fff; border-bottom:2px solid #38bdf8; }
+.netmap-nav .brand { font-weight:850; margin-right:12px; color:#fff; text-decoration:none; }
+.netmap-nav a,.netmap-nav button { color:#e5edf9; text-decoration:none; border:1px solid #607c9d; background:#233e5d; border-radius:9px; padding:10px 13px; font:inherit; font-size:1rem; cursor:pointer; }
 .netmap-nav a:hover,.netmap-nav button:hover { background:#2b405e; }
 .netmap-nav .spacer { flex:1; }
 .netmap-dark { --netmap-bg:#0b1220; --netmap-surface:#141f31; --netmap-text:#e8edf5; --netmap-muted:#a5b2c5; --netmap-border:#2b3b52; color-scheme:dark; }
@@ -24,6 +24,39 @@ body { background:var(--netmap-bg); color:var(--netmap-text); transition:backgro
 #existingResults { display:grid; gap:7px; margin-top:12px; }
 .floating-navigation { position:fixed; right:18px; bottom:18px; z-index:1000; display:grid; gap:8px; }
 .floating-navigation button { border:1px solid #51647e; border-radius:999px; padding:10px 14px; background:#172a43; color:#fff; box-shadow:0 4px 16px #0003; cursor:pointer; font-weight:700; }
+.netmap-speed-dialog {
+    width:min(420px,calc(100vw - 32px));
+    padding:0;
+    border:1px solid #93a6bd;
+    border-radius:14px;
+    background:#fff;
+    color:#172033;
+    box-shadow:0 20px 60px #0006;
+}
+.netmap-speed-dialog::backdrop { background:rgba(4,12,24,.72); backdrop-filter:blur(3px); }
+.netmap-speed-picker-form { display:grid; gap:10px; margin:0; padding:22px; }
+.netmap-speed-picker-form h2 { margin:0; color:#155e9a; font-size:1.35rem; }
+.netmap-speed-picker-form p { margin:0 0 4px; color:#526176; }
+.netmap-speed-picker-form label { font-weight:700; }
+.netmap-speed-picker-form select {
+    width:100%;
+    min-height:44px;
+    padding:8px 10px;
+    border:1px solid #93a6bd;
+    border-radius:8px;
+    background:#f8fafc;
+    color:#172033;
+    font:inherit;
+}
+.netmap-speed-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+.netmap-speed-actions button { min-height:40px; padding:8px 13px; border:1px solid #526783; border-radius:8px; background:#e8eef8; color:#20304a; font:inherit; font-weight:700; cursor:pointer; }
+.netmap-speed-actions button.primary { border-color:#155e9a; background:#155e9a; color:#fff; }
+html.netmap-dark .netmap-speed-dialog { border-color:#465a75; background:#121d2e; color:#edf3fb; }
+html.netmap-dark .netmap-speed-picker-form h2 { color:#7dd3fc; }
+html.netmap-dark .netmap-speed-picker-form p { color:#b6c4d6; }
+html.netmap-dark .netmap-speed-picker-form select { border-color:#465a75; background:#0b1423; color:#edf3fb; }
+html.netmap-dark .netmap-speed-actions button { border-color:#526783; background:#203650; color:#f1f5f9; }
+html.netmap-dark .netmap-speed-actions button.primary { border-color:#167da8; background:#12658a; color:#fff; }
 .shared-net-controls { position:relative; z-index:6; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:12px 0; padding:12px; border:1px solid var(--netmap-border); border-radius:12px; background:var(--netmap-surface); }
 .shared-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .shared-actions button.active { outline:3px solid #8b5cf6; }
@@ -34,10 +67,18 @@ body { background:var(--netmap-bg); color:var(--netmap-text); transition:backgro
 .existing-ports { position:relative; }
 .draft-wires { position:absolute; inset:0 auto auto 0; z-index:5; pointer-events:none; overflow:visible; }
 .draft-wire { fill:none; stroke:#e23a3a; stroke-width:2.8; stroke-dasharray:7 5; vector-effect:non-scaling-stroke; }
-.draft-wire.wire-fiber { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire.wire-ethernet { stroke:#2563eb; stroke-dasharray:none; }
+.draft-wire.wire-fiber { stroke:#ef4444; stroke-dasharray:8 6; }
 #existingPanel { position:relative; }
 #portsAnchor { scroll-margin-top:18px; }
-@media(max-width:650px){ .netmap-nav { gap:6px; padding:9px; } .netmap-nav a,.netmap-nav button { font-size:12px; padding:6px 8px; } .floating-navigation { right:9px; bottom:10px; } }
+@media(max-width:650px){
+    .netmap-nav { gap:8px; padding:10px; }
+    .netmap-nav a,.netmap-nav button { font-size:14px; padding:8px 10px; }
+    .header-flex { align-items:stretch; flex-direction:column; gap:12px; }
+    body:not(.is-embedded) .header-flex h2 { font-size:1.55rem; }
+    .botones-accion { justify-content:flex-start; }
+    .floating-navigation { right:9px; bottom:10px; }
+}
 
 /* Shared dark-mode contrast for page-specific panels and form controls. */
 html.netmap-dark body { background:#080f1d!important; color:#e8eef7!important; }
@@ -180,21 +221,43 @@ html.netmap-dark .equipo-sub { color:#a5b2c5!important; }
 
 /* Navegación común: jerarquía, estado activo y adaptación a pantallas pequeñas. */
 .netmap-nav a[aria-current="page"] {
-    background: #315477;
-    border-color: #8bb8e5;
+    background: #12658a;
+    border-color: #7dd3fc;
     color: #ffffff;
-    box-shadow: inset 0 -2px 0 #93c5fd;
+    box-shadow: inset 0 -3px 0 #7dd3fc, 0 0 0 1px #38bdf855;
 }
 .netmap-nav .brand {
-    font-size: 1.05rem;
+    font-size: 1.25rem;
     letter-spacing: .02em;
 }
+.netmap-nav a,
+.netmap-nav button { font-size:1rem; font-weight:650; }
 .netmap-nav {
     position: relative;
     z-index: 30;
-    box-shadow: 0 3px 14px #0002;
+    box-shadow: 0 4px 16px #0003;
 }
 .netmap-nav .spacer { min-width: 12px; }
+
+body:not(.is-embedded) h1 {
+    color:#155e9a;
+    font-size:clamp(1.9rem, 3vw, 2.35rem);
+    font-weight:800;
+    line-height:1.15;
+    letter-spacing:-.025em;
+}
+html.netmap-dark body:not(.is-embedded) h1 { color:#7dd3fc!important; }
+body:not(.is-embedded) .header-flex h2 {
+    color:#155e9a;
+    font-size:clamp(1.85rem, 2.8vw, 2.2rem);
+    font-weight:800;
+    line-height:1.15;
+    letter-spacing:-.025em;
+}
+html.netmap-dark body:not(.is-embedded) .header-flex h2 { color:#7dd3fc!important; }
+@media(max-width:650px) {
+    body:not(.is-embedded) .header-flex h2 { font-size:1.55rem; }
+}
 
 /* Editor: imagen y vista de puertos con dimensiones equilibradas. */
 .device-image {
@@ -273,6 +336,8 @@ html.netmap-dark .equipo-sub { color:#a5b2c5!important; }
 @media (max-width: 520px) {
     .netmap-nav { align-items: stretch; }
     .netmap-nav .brand { flex-basis: 100%; }
+    body:not(.is-embedded) h1 { font-size:1.8rem; }
+    body:not(.is-embedded) .header-flex h2 { font-size:1.55rem; }
     .device-image { min-height: 410px !important; }
     .device-image #deviceIcon { height: 205px !important; max-height: 205px !important; }
     .device-image #miniPorts { max-height: 205px !important; }
@@ -414,3 +479,183 @@ html.netmap-dark .equipo-sub { color:#a5b2c5!important; }
 .target-port-groups .mini-port.damaged .dot { background: #ef4444; color: #ef4444; }
 .device-image .mini-section::before,
 .target-port-groups .mini-section::before { content: none !important; }
+
+body.fiber-module {
+    --bg: #f7f0f3;
+    --ink: #2e1720;
+    --line: #e4cbd4;
+    --nm-ink: #2e1720;
+    --nm-muted: #755c66;
+    --nm-border: #e4cbd4;
+    --nm-accent: #7d2344;
+    --netmap-bg: #f7f0f3;
+    --netmap-surface: #fff;
+    --netmap-text: #2e1720;
+    --netmap-muted: #755c66;
+    --netmap-border: #e4cbd4;
+    --blue: #7d2344;
+    --nm-blue: #7d2344;
+    --topo-blue: #b65b7b;
+    background: var(--netmap-bg);
+    color: var(--netmap-text);
+}
+html.netmap-dark body.fiber-module {
+    --bg: #170d12;
+    --ink: #f5eaf0;
+    --line: #563242;
+    --nm-ink: #f5eaf0;
+    --nm-muted: #c5aab6;
+    --nm-border: #563242;
+    --nm-accent: #c87593;
+    --netmap-bg: #170d12;
+    --netmap-surface: #24151c;
+    --netmap-text: #f5eaf0;
+    --netmap-muted: #c5aab6;
+    --netmap-border: #563242;
+    color: var(--netmap-text);
+}
+body.fiber-module main button:not(.port):not(.primary):not(.btn-primary):not(.danger):not(.btn-danger):not(.delete):not(.group-remove) {
+    border-color: #a4506d;
+    background: #f3e1e8;
+    color: #542035;
+}
+html.netmap-dark body.fiber-module main button:not(.port):not(.primary):not(.btn-primary):not(.danger):not(.btn-danger):not(.delete):not(.group-remove) {
+    border-color: #89526a;
+    background: #462030;
+    color: #f7eaf0;
+}
+body.fiber-module main button.primary,
+body.fiber-module main .primary,
+body.fiber-module main .btn-primary {
+    border-color: #8b2d50;
+    background: #7d2344;
+    color: #fff;
+}
+body.fiber-module main button.primary:hover,
+body.fiber-module main .primary:hover,
+body.fiber-module main .btn-primary:hover {
+    background: #96385b;
+}
+body.fiber-module .netmap-nav {
+    background: linear-gradient(110deg, #451427, #70213e);
+    border-bottom-color: #d78da6;
+}
+body.fiber-module .rack {
+    display: block !important;
+    overflow-x: hidden;
+}
+body.fiber-module .rack .groups {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+    width: 100%;
+}
+body.fiber-module .rack .group {
+    width: 100%;
+    min-width: 0;
+}
+body.fiber-module .netmap-nav a,
+body.fiber-module .netmap-nav button {
+    border-color: #a4506d;
+    background: #63203a;
+    color: #fff4f7;
+}
+body.fiber-module .netmap-nav a:hover,
+body.fiber-module .netmap-nav button:hover,
+body.fiber-module .netmap-nav a[aria-current="page"] {
+    border-color: #efb4c8;
+    background: #8b2d50;
+    color: #fff;
+}
+body.fiber-module .floating-actions {
+    border-color: #a4506d;
+    background: rgba(69, 20, 39, .97);
+}
+body.fiber-module .floating-actions button,
+body.fiber-module .floating-navigation button {
+    border-color: #a4506d;
+    background: #63203a !important;
+    color: #fff4f7 !important;
+}
+body.fiber-module .floating-actions button.active,
+body.fiber-module .shared-actions button.active {
+    outline-color: #e7a5bb;
+}
+body.fiber-module .quick-actions a,
+body.fiber-module .auth-button:not(.secondary) {
+    border-color: #8b2d50;
+    background: #7d2344;
+    color: #fff;
+}
+body.fiber-module .quick-actions a:hover,
+body.fiber-module .auth-button:not(.secondary):hover {
+    background: #96385b;
+}
+body.fiber-module:not(.is-embedded) h1,
+body.fiber-module:not(.is-embedded) .header-flex h2 {
+    color: #7d2344;
+}
+html.netmap-dark body.fiber-module:not(.is-embedded) h1,
+html.netmap-dark body.fiber-module:not(.is-embedded) .header-flex h2 {
+    color: #e7a5bb !important;
+}
+body.fiber-module.topology-page {
+    --topo-canvas: #170d12;
+    --topo-card: #24151c;
+    --topo-card-border: #563242;
+    --topo-text: #f5eaf0;
+    --topo-muted: #c5aab6;
+    background: #170d12;
+}
+body.fiber-module.topology-page .topology-header,
+body.fiber-module.topology-page .topology-heading,
+body.fiber-module.topology-page .topology-toolbar,
+body.fiber-module.topology-page .topology-summary,
+body.fiber-module.topology-page .topology-workspace {
+    background: #24151c;
+}
+body.fiber-module.topology-page.theme-light {
+    --topo-canvas: #f7f0f3;
+    --topo-grid: rgba(125, 35, 68, .15);
+    --topo-card: #fff;
+    --topo-card-border: #e4cbd4;
+    --topo-text: #2e1720;
+    --topo-muted: #755c66;
+    background: #f7f0f3;
+    color: #2e1720;
+}
+body.fiber-module.topology-page.theme-light .topology-header,
+body.fiber-module.topology-page.theme-light .topology-heading,
+body.fiber-module.topology-page.theme-light .topology-toolbar,
+body.fiber-module.topology-page.theme-light .topology-summary,
+body.fiber-module.topology-page.theme-light .topology-workspace {
+    background: #fff;
+}
+body.fiber-module .topology-header,
+body.fiber-module .topology-heading,
+body.fiber-module .topology-toolbar,
+body.fiber-module .topology-summary,
+body.fiber-module .topology-workspace {
+    border-color: #563242;
+}
+body.fiber-module .topology-toolbar button.primary,
+body.fiber-module .map-empty button {
+    border-color: #a4506d;
+    background: #7d2344;
+}
+body.fiber-module .topology-toolbar button:hover,
+body.fiber-module .map-empty button:hover,
+body.fiber-module .topology-toolbar .link-view-controls button[aria-pressed="true"] {
+    border-color: #e7a5bb;
+    background: #68213c;
+}
+body.fiber-module .netmap-logout { display: contents; }
+body.fiber-module .netmap-logout button { font: inherit; }
+body.fiber-module main a:not(.quick-actions a) { color: #7d2344; }
+html.netmap-dark body.fiber-module main a:not(.quick-actions a) { color: #e7a5bb; }
+body.fiber-module .equipment-card:hover { border-color: #a4506d; }
+@media print {
+    body.fiber-module .netmap-logout { display: none; }
+}

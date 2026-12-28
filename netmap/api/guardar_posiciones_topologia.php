@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 function posicionesRespuesta(int $status, array $data): never
 {
@@ -25,7 +26,10 @@ if (!is_array($positions) || count($positions) > 1000) {
 try {
     $conexion->begin_transaction();
     $update = $conexion->prepare(
-        'UPDATE equipos SET posicion_x = ?, posicion_y = ? WHERE id_equipo = ?'
+        'UPDATE equipos e
+         INNER JOIN tipos_equipo t ON t.id_tipo_equipo=e.id_tipo_equipo
+         SET e.posicion_x = ?, e.posicion_y = ?
+         WHERE e.id_equipo = ? AND t.id_modulo = ?'
     );
     if (!$update) {
         throw new RuntimeException('No se pudo preparar el guardado de posiciones.');
@@ -50,12 +54,20 @@ try {
 
         $x = round((float)$x, 2);
         $y = round((float)$y, 2);
-        $update->bind_param('ddi', $x, $y, $equipmentId);
+        $update->bind_param('ddii', $x, $y, $equipmentId, $netmapModuleId);
         if (!$update->execute()) {
             throw new RuntimeException('No se pudo guardar la posición del equipo ' . $equipmentId . '.');
         }
-        if ($update->affected_rows >= 0) {
-            $saved++;
+        $saved++;
+        if ($update->affected_rows > 0) {
+            netmapAudit(
+                $conexion,
+                'MODIFICACION',
+                'TOPOLOGIA',
+                $equipmentId,
+                'Posición del equipo actualizada en la topología.',
+                ['x' => $x, 'y' => $y]
+            );
         }
     }
 

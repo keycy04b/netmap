@@ -1,10 +1,13 @@
 <?php
+header('Content-Type: application/json; charset=utf-8');
 require_once "conexion.php";
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 $sql = "SELECT 
     e.id_enlace,
     e.estilo_linea,
     e.color_linea,
+    e.velocidad_mbps,
     e.caracteristicas AS caracteristicas_enlace,
     e.observaciones AS observaciones_enlace,
     
@@ -42,10 +45,22 @@ INNER JOIN sedes s_origen ON p_origen.id_sede = s_origen.id_sede
 
 INNER JOIN puertos pt_destino ON e.id_puerto_destino = pt_destino.id_puerto
 INNER JOIN equipos eq_destino ON pt_destino.id_equipo = eq_destino.id_equipo
+INNER JOIN tipos_equipo tipo_origen ON tipo_origen.id_tipo_equipo = eq_origen.id_tipo_equipo
 INNER JOIN pisos p_destino ON eq_destino.id_piso = p_destino.id_piso
-INNER JOIN sedes s_destino ON p_destino.id_sede = s_destino.id_sede";
+INNER JOIN sedes s_destino ON p_destino.id_sede = s_destino.id_sede
+INNER JOIN tipos_equipo tipo_destino ON tipo_destino.id_tipo_equipo = eq_destino.id_tipo_equipo
+WHERE tipo_origen.id_modulo = " . (int)$netmapModuleId . "
+  AND tipo_destino.id_modulo = " . (int)$netmapModuleId;
 
-$resultado = $conexion->query($sql);
+$resultado = null;
+try {
+    $resultado = $conexion->query($sql);
+} catch (mysqli_sql_exception $error) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['estado'=>'error','mensaje'=>'No se pudieron consultar los enlaces. Verifica que la base de datos tenga aplicada la migración 003.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 $enlaces = [];
 
 if ($resultado) {

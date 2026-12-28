@@ -1,7 +1,9 @@
 <?php
 // NetMap - Editor de equipo y gestión individual de puertos.
 require_once __DIR__ . '/api/conexion.php';
+require_once __DIR__ . '/includes/require_red_module.php';
 header('Content-Type: text/html; charset=utf-8');
+$moduleQuery = $netmapModuleKey === 'fibra' ? '?modulo=fibra' : '';
 $equipos = [];
 $sql = "SELECT e.id_equipo, e.nombre_equipo, e.marca, e.modelo, e.serial, e.direccion_ip,
                e.observaciones, e.id_piso, e.id_tipo_equipo, e.icono,
@@ -10,9 +12,10 @@ $sql = "SELECT e.id_equipo, e.nombre_equipo, e.marca, e.modelo, e.serial, e.dire
         LEFT JOIN tipos_equipo t ON t.id_tipo_equipo=e.id_tipo_equipo
         LEFT JOIN pisos p ON p.id_piso=e.id_piso
         LEFT JOIN sedes s ON s.id_sede=p.id_sede
+        WHERE t.id_modulo = ?
         ORDER BY e.nombre_equipo";
-if ($r = $conexion->query($sql)) { while ($row = $r->fetch_assoc()) $equipos[] = $row; }
-$tipos=[]; if ($r=$conexion->query("SELECT id_tipo_equipo,nombre_tipo,ruta_icono FROM tipos_equipo ORDER BY nombre_tipo")) while($x=$r->fetch_assoc()) $tipos[]=$x;
+if ($stmt = $conexion->prepare($sql)) { $stmt->bind_param('i', $netmapModuleId); $stmt->execute(); $r=$stmt->get_result(); while ($row = $r->fetch_assoc()) $equipos[] = $row; }
+$tipos=[]; if ($stmt=$conexion->prepare("SELECT id_tipo_equipo,nombre_tipo,ruta_icono FROM tipos_equipo WHERE id_modulo=? ORDER BY nombre_tipo")) { $stmt->bind_param('i',$netmapModuleId); $stmt->execute(); $r=$stmt->get_result(); while($x=$r->fetch_assoc()) $tipos[]=$x; }
 $sedes=[]; if ($r=$conexion->query("SELECT id_sede,nombre_sede FROM sedes ORDER BY nombre_sede")) while($x=$r->fetch_assoc()) $sedes[]=$x;
 $pisos=[]; if ($r=$conexion->query("SELECT id_piso,id_sede,numero_piso FROM pisos ORDER BY id_sede,numero_piso")) while($x=$r->fetch_assoc()) $pisos[]=$x;
 $conexion->close();
@@ -22,18 +25,19 @@ $conexion->close();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>NetMap · Editar equipo</title>
+    <title>NetMap · Editar equipo · <?= htmlspecialchars($netmapModuleKey === 'fibra' ? 'Fibra' : 'Red', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="assets/css/registro_visual.css">
     <link rel="stylesheet" href="assets/css/registro_visual_mejoras.css">
     <link rel="stylesheet" href="assets/css/equipos_editar_puertos.css">
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
-    <script src="assets/js/netmap_global.js" defer></script>
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
+    <script src="assets/js/netmap_global.js?v=<?= filemtime(__DIR__ . '/assets/js/netmap_global.js') ?>" defer></script>
+    <script src="assets/js/link_speed_picker.js?v=<?= filemtime(__DIR__ . '/assets/js/link_speed_picker.js') ?>" defer></script>
 </head>
-<body>
+<body class="<?= $netmapModuleKey === 'fibra' ? 'fiber-module' : '' ?>">
 <header class="app-header">
     <strong>◈ NetMap</strong>
     <span>Edición de equipo y puertos</span>
-    <a href="equipos_lista.php">← Volver al listado</a>
+    <a href="equipos_lista.php<?= $moduleQuery ?>">← Volver al listado</a>
 </header>
 <main class="page">
     <section class="page-heading">
@@ -175,8 +179,8 @@ $conexion->close();
             </div>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Puerto</th><th>Tipo</th><th>Alcance</th><th>Medio físico</th><th>Estado</th><th>Equipo destino</th><th>Puerto destino</th><th>Creación</th><th>Actualización</th><th>Acciones</th></tr></thead>
-                    <tbody id="portsBody"><tr><td colspan="10">Selecciona un equipo.</td></tr></tbody>
+                    <thead><tr><th>Puerto</th><th>Tipo</th><th>Alcance</th><th>Medio físico</th><th>Estado</th><th>Equipo destino</th><th>Puerto destino</th><th>Velocidad del enlace</th><th>Creación</th><th>Actualización</th><th>Acciones</th></tr></thead>
+                    <tbody id="portsBody"><tr><td colspan="11">Selecciona un equipo.</td></tr></tbody>
                 </table>
             </div>
         </section>
@@ -189,7 +193,7 @@ $conexion->close();
     <button type="button" id="editScrollState">◉ Cambiar estado</button>
     <button type="button" id="editScrollLinks">↔ Enlaces</button>
 </div>
-<script>window.NETMAP_EDIT_DATA={equipoInicial:<?= isset($_GET['id']) ? (int)$_GET['id'] : 0 ?>,equipos:<?= json_encode($equipos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,tipos:<?= json_encode($tipos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,sedes:<?= json_encode($sedes,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,pisos:<?= json_encode($pisos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>};</script>
-<script src="assets/js/equipos_editar_puertos.js" defer></script>
+<script>window.NETMAP_MODULE_KEY=<?= json_encode($netmapModuleKey) ?>;window.NETMAP_EDIT_DATA={equipoInicial:<?= isset($_GET['id']) ? (int)$_GET['id'] : 0 ?>,equipos:<?= json_encode($equipos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,tipos:<?= json_encode($tipos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,sedes:<?= json_encode($sedes,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,pisos:<?= json_encode($pisos,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>};</script>
+<script src="assets/js/equipos_editar_puertos.js?v=<?= filemtime(__DIR__ . '/assets/js/equipos_editar_puertos.js') ?>" defer></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 (() => {
   'use strict';
   const $ = (s, root=document) => root.querySelector(s);
+  const moduleUrl = path => window.netmapModuleUrl ? window.netmapModuleUrl(path) : path;
+  const isFiberModule = window.netmapModuleKey === 'fibra';
   const data = window.NETMAP_EDIT_DATA || {equipos:[],tipos:[],sedes:[],pisos:[]};
   const equipmentSearch = $('#equipmentSearch'), editor = $('#editor'), form = $('#formEquipo');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const floorLabel = value => /^piso\b/i.test(String(value || '')) ? String(value) : `Piso ${value || '—'}`;
   const options = (items, id, label, selected='') => items.map(x => `<option value="${esc(x[id])}" ${String(x[id])===String(selected)?'selected':''}>${esc(x[label])}</option>`).join('');
-  let currentId = null, ports = [], draftGroups = [];
+  let currentId = null, ports = [], draftGroups = [], usingTypeDefault = false;
   let originalFormSnapshot = null, originalDraftGroups = [];
   let showEquipmentResults = false, showTargetEquipmentResults = false;
   let selectedTarget = null, pendingEditPort = null;
@@ -64,7 +66,8 @@
     equipmentSearch.value=item.nombre_equipo||item.nombre_tipo||'';
     for(const [key,val] of Object.entries(item)){const input=form.elements[key];if(input)input.value=val??'';}
     form.elements.id_equipo.value=currentId; fillCatalogs(item);
-    form.elements.icono.value = item.icono || '';
+    usingTypeDefault = !item.icono || item.icono === item.ruta_icono;
+    form.elements.icono.value = item.icono || item.ruta_icono || '';
     $('#editImageUrl').value = '';
     displayDeviceIcon(item.icono || item.ruta_icono || '');
     $('#editImageSuggestions').hidden = true;
@@ -84,7 +87,7 @@
     box.hidden = false;
     box.innerHTML = '<span class="muted">Cargando sugerencias…</span>';
     try {
-      const response = await fetch(`api/gestionar_imagenes_sugeridas.php?tipo=${typeId}`, {
+      const response = await fetch(moduleUrl(`api/gestionar_imagenes_sugeridas.php?tipo=${typeId}`), {
         headers: {Accept:'application/json'}
       });
       const text = await response.text();
@@ -116,7 +119,7 @@
     try {
       const formData = new FormData();
       formData.append('icono', file);
-      const response = await fetch('api/subir_icono.php', {method:'POST', body:formData});
+      const response = await fetch(moduleUrl('api/subir_icono.php'), {method:'POST', body:formData});
       const text = await response.text();
       let result;
       try { result = JSON.parse(text); }
@@ -125,6 +128,7 @@
         throw new Error(result.mensaje || 'No se pudo subir la imagen.');
       }
       form.elements.icono.value = result.ruta;
+      usingTypeDefault = false;
       $('#editImageUrl').value = '';
       displayDeviceIcon(result.ruta);
       $('#editImageMessage').textContent = result.mensaje || 'Imagen aplicada al equipo.';
@@ -146,6 +150,7 @@
       return;
     }
     form.elements.icono.value = value;
+    usingTypeDefault = false;
     displayDeviceIcon(value);
     $('#editImageSuggestions').hidden = true;
     $('#editImageMessage').textContent = 'URL aplicada. Guarda los datos para conservarla.';
@@ -182,6 +187,7 @@
       return;
     }
     form.elements.icono.value = type.ruta_icono;
+    usingTypeDefault = true;
     $('#editImageUrl').value = '';
     displayDeviceIcon(type.ruta_icono);
     $('#editImageMessage').textContent = 'Imagen predeterminada aplicada. Guarda los datos para conservarla.';
@@ -197,12 +203,18 @@
     if (!button) return;
     const path = button.dataset.suggestedIcon;
     form.elements.icono.value = path;
+    usingTypeDefault = false;
     $('#editImageUrl').value = '';
     displayDeviceIcon(path);
     $('#editImageSuggestions').hidden = true;
     $('#editImageMessage').textContent = 'Sugerencia aplicada. Guarda los datos para conservarla.';
   });
   form.elements.id_tipo_equipo.addEventListener('change', () => {
+    if (usingTypeDefault) {
+      const type = data.tipos.find(item => Number(item.id_tipo_equipo) === Number(form.elements.id_tipo_equipo.value));
+      form.elements.icono.value = type?.ruta_icono || '';
+      displayDeviceIcon(form.elements.icono.value);
+    }
     updateEquipmentSummary();
     if (!$('#editImageSuggestions').hidden) loadEditImageSuggestions();
   });
@@ -260,9 +272,9 @@
     }
   });
   async function loadPorts(resetGroups=false){
-    const body=$('#portsBody');body.innerHTML='<tr><td colspan="10">Cargando puertos…</td></tr>';
+    const body=$('#portsBody');body.innerHTML='<tr><td colspan="11">Cargando puertos…</td></tr>';
     try{
-      const res=await fetch(`api/obtener_puertos_equipo.php?id_equipo=${currentId}`,{headers:{Accept:'application/json'}});
+      const res=await fetch(moduleUrl(`api/obtener_puertos_equipo.php?id_equipo=${currentId}`),{headers:{Accept:'application/json'}});
       const json=await res.json();
       if(!res.ok||!Array.isArray(json))throw new Error(json.mensaje||'Respuesta de puertos inválida.');
       ports=json;
@@ -275,7 +287,7 @@
       }));
       renderPorts();renderMiniPorts();renderPortGroupEditor();updateEquipmentSummary();
     }
-    catch(e){body.innerHTML=`<tr><td colspan="10">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
+    catch(e){body.innerHTML=`<tr><td colspan="11">${esc(e.message)}. Verifica la API de puertos.</td></tr>`;}
   }
   function stateClass(p){if(Number(p.esta_enlazado)===1||p.equipo_destino)return 'linked';const s=String(p.estado||'').toUpperCase();if(s==='RESERVADO')return 'reserved';if(s==='DANADO'||s==='DAÑADO')return 'damaged';if(s==='NO_DISPONIBLE')return 'occupied';return 'available';}
   function stateLabel(port){return ({linked:'ENLAZADO',occupied:'OCUPADO (SIN ENLACE)',reserved:'RESERVADO',damaged:'DAÑADO',available:'DISPONIBLE'})[stateClass(port)];}
@@ -291,13 +303,14 @@
   }
   function renderPorts(){
     const body=$('#portsBody');
-    if(!ports.length){body.innerHTML='<tr><td colspan="10">Este equipo no tiene puertos registrados.</td></tr>';return;}
+    if(!ports.length){body.innerHTML='<tr><td colspan="11">Este equipo no tiene puertos registrados.</td></tr>';return;}
     const visiblePorts=ports.filter(matchesPortFilters);
-    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="10">No hay puertos que coincidan con los filtros.</td></tr>';return;}
+    if(!visiblePorts.length){body.innerHTML='<tr><td colspan="11">No hay puertos que coincidan con los filtros.</td></tr>';return;}
     body.innerHTML=visiblePorts.map(port=>{
       const cls=stateClass(port),linked=isLinked(port);
       const statusOptions=[['DISPONIBLE','Disponible'],['NO_DISPONIBLE','Ocupado'],['RESERVADO','Reservado'],['DANADO','Dañado']];
       const optionsMarkup=statusOptions.map(([value,label])=>`<button type="button" data-action="set-state" data-id="${esc(port.id_puerto)}" data-state="${value}" ${linked&&value!=='NO_DISPONIBLE'?'disabled':''}>${label}</button>`).join('');
+      const speedEdit=linked&&Number(port.id_enlace)>0?`<button type="button" data-action="edit-speed" data-id="${esc(port.id_enlace)}" data-speed="${esc(port.velocidad_mbps??'')}">Editar velocidad</button>`:'';
       return `<tr>
         <td><b>${esc(port.numero_puerto)}</b></td>
         <td>${esc(port.tipo_puerto||'RED')}</td>
@@ -306,6 +319,7 @@
         <td><span class="status ${cls}">${stateLabel(port)}</span></td>
         <td>${esc(port.equipo_destino||'—')}</td>
         <td>${esc(port.puerto_destino||'—')}</td>
+        <td>${port.velocidad_mbps?`${esc(port.velocidad_mbps)} Mbps`:'—'} ${speedEdit}</td>
         <td>${esc(port.fecha_creacion||'—')}</td>
         <td>${esc(port.fecha_actualizacion||'—')}</td>
         <td class="actions"><div class="state-action"><button type="button" data-action="state-menu" aria-expanded="false">Cambiar estado</button><div class="state-options" hidden>${optionsMarkup}</div></div>${linked?`<button type="button" class="danger" data-action="unlink" data-id="${esc(port.id_puerto)}">Quitar enlace</button>`:''}</td>
@@ -328,27 +342,29 @@
   }
   function renderPortGroup(groupPorts,config=null,action=''){
     const first=groupPorts[0]||{};
-    const medio=config?.medio||first.medio||first.tipo_puerto||'UTP';
+    const medio=isFiberModule?'FIBRA':(config?.medio||first.medio||first.tipo_puerto||'UTP');
     const alcance=config?.alcance||first.alcance||'LAN';
     const isFiber=String(medio).toUpperCase().includes('FIBRA');
     const medium=isFiber?'fiber':'utp',mediumLabel=isFiber?'Fibra óptica':'Ethernet / UTP';
-    const sectionCount=Math.max(1,Math.min(groupPorts.length,Number(config?.secciones||first.secciones_fisicas)||1));
+    const sectionCount=Math.max(1,Math.min(groupPorts.length,isFiberModule?Math.ceil(groupPorts.length/12):Number(config?.secciones||first.secciones_fisicas)||1));
     const base = Math.floor(groupPorts.length / sectionCount);
     const extra = groupPorts.length % sectionCount;
     let offset = 0;
     const sections = [];
     for (let index = 0; index < sectionCount; index++) {
-      const amount = base + (index < extra ? 1 : 0);
+      const amount = isFiberModule ? Math.min(12, groupPorts.length - offset) : base + (index < extra ? 1 : 0);
       const sectionPorts = groupPorts.slice(offset, offset + amount);
       offset += amount;
       if (!sectionPorts.length) continue;
-      const firstRow = Math.ceil(sectionPorts.length / 2);
-      const rows = [sectionPorts.slice(0, firstRow), sectionPorts.slice(firstRow)];
+      const firstRow = isFiberModule ? sectionPorts.length : Math.ceil(sectionPorts.length / 2);
+      const rows = [sectionPorts.slice(0, firstRow)];
+      if (!isFiberModule && sectionPorts.length - firstRow > 0) rows.push(sectionPorts.slice(firstRow));
       const rowMarkup=rows.filter(row=>row.length).map(row=>
         `<div class="prow">${row.map(port=>{
           const portState=stateClass(port),canLink=action&&port.id_puerto&&!isLinked(port)&&portState==='available'&&
             (action!=='source'||!configurationChanged());
           const disabled=action&&!canLink?'disabled':'';
+          const groupId=Number(config?.id||port.grupo_puerto||1);
           const dataAction=action==='source'?'link-source':action==='target'?'link-target':'';
           return `<button type="button" ${disabled} ${dataAction?`data-action="${dataAction}" data-port-id="${esc(port.id_puerto)}" data-medium="${esc(medio)}"`:''} title="Puerto ${esc(port.numero_puerto)} · ${stateLabel(port)}" class="port ${portState}${pendingEditPort?.id===Number(port.id_puerto)?' link-source-selected':''}"><span>${esc(port.numero_puerto)}</span><i class="dot"></i></button>`;
         }).join('')}</div>`
@@ -384,15 +400,20 @@
         <div class="port-group-edit-head"><strong>Grupo ${index+1} · ${group.medio==='FIBRA'?'Fibra óptica':'Ethernet / UTP'}</strong><button type="button" data-action="remove-group" data-group-id="${esc(group.id)}" ${draftGroups.length===1?'disabled':''}>Eliminar grupo</button></div>
         <div class="port-group-fields">
           <label>Alcance<select data-action="group-field" data-field="alcance" data-group-id="${esc(group.id)}"><option value="LAN" ${group.alcance==='LAN'?'selected':''}>LAN</option><option value="WAN" ${group.alcance==='WAN'?'selected':''}>WAN</option></select></label>
-          <label>Medio físico<select data-action="group-field" data-field="medio" data-group-id="${esc(group.id)}"><option value="UTP" ${group.medio==='UTP'?'selected':''}>Ethernet / UTP</option><option value="FIBRA" ${group.medio==='FIBRA'?'selected':''}>Fibra óptica</option></select></label>
-          <label>Cantidad de puertos<input type="number" min="1" max="128" value="${esc(group.cantidad)}" data-action="group-field" data-field="cantidad" data-group-id="${esc(group.id)}"></label>
-          <label>Secciones físicas<input type="number" min="1" max="${esc(group.cantidad)}" value="${esc(group.secciones)}" data-action="group-field" data-field="secciones" data-group-id="${esc(group.id)}"></label>
+          ${isFiberModule
+            ? `<label>Medio físico<strong>Fibra óptica</strong></label>
+               <label>Puertos<strong>${Number(group.secciones)*12} · 12 por sección</strong></label>
+               <label>Secciones físicas (12 puertos cada una)<input type="number" min="1" max="42" step="1" value="${esc(group.secciones)}" data-action="group-field" data-field="secciones" data-group-id="${esc(group.id)}"></label>`
+            : `<label>Medio físico<select data-action="group-field" data-field="medio" data-group-id="${esc(group.id)}"><option value="UTP" ${group.medio==='UTP'?'selected':''}>Ethernet / UTP</option><option value="FIBRA" ${group.medio==='FIBRA'?'selected':''}>Fibra óptica</option></select></label>
+               <label>Cantidad de puertos<input type="number" min="1" max="128" value="${esc(group.cantidad)}" data-action="group-field" data-field="cantidad" data-group-id="${esc(group.id)}"></label>
+               <label>Secciones físicas<input type="number" min="1" max="${esc(group.cantidad)}" value="${esc(group.secciones)}" data-action="group-field" data-field="secciones" data-group-id="${esc(group.id)}"></label>`}
         </div>
       </section>`).join('')}</div>`;
   }
   function updatePortConfiguration(renderEditor=true){
     if(renderEditor)renderPortGroupEditor();
     renderMiniPorts();
+    renderPorts();
     updateEquipmentSummary();
     if(!renderEditor){
       draftGroups.forEach((group,index)=>{
@@ -400,7 +421,7 @@
         if(!card)return;
         card.querySelector('.port-group-edit-head strong').textContent=`Grupo ${index+1} · ${group.medio==='FIBRA'?'Fibra óptica':'Ethernet / UTP'}`;
         const sections=card.querySelector('[data-field="secciones"]');
-        sections.max=String(group.cantidad);
+        sections.max=String(isFiberModule?42:group.cantidad);
         sections.value=String(group.secciones);
       });
     }
@@ -426,7 +447,7 @@
     $('#linkMessage').textContent='Cargando puertos del equipo destino…';
     renderTargetEquipmentPorts();
     try{
-      const response=await fetch(`api/obtener_puertos_enlace.php?id_equipo=${Number(id)}`,{headers:{Accept:'application/json'}});
+      const response=await fetch(moduleUrl(`api/obtener_puertos_enlace.php?id_equipo=${Number(id)}`),{headers:{Accept:'application/json'}});
       const result=await response.json();
       if(!response.ok||!Array.isArray(result))throw new Error(result.mensaje||'No se pudieron cargar los puertos del equipo destino.');
       selectedTarget.ports=result;selectedTarget.loading=false;
@@ -455,7 +476,7 @@
   async function refreshTargetPorts(){
     if(!selectedTarget)return;
     const id=Number(selectedTarget.item.id_equipo);
-    const response=await fetch(`api/obtener_puertos_enlace.php?id_equipo=${id}`,{headers:{Accept:'application/json'}});
+    const response=await fetch(moduleUrl(`api/obtener_puertos_enlace.php?id_equipo=${id}`),{headers:{Accept:'application/json'}});
     const result=await response.json();
     if(!response.ok||!Array.isArray(result))throw new Error(result.mensaje||'No se pudieron actualizar los puertos del equipo destino.');
     selectedTarget.ports=result;selectedTarget.loading=false;renderTargetEquipmentPorts();
@@ -508,10 +529,13 @@
       $('#linkMessage').textContent='Los medios físicos deben coincidir: no se puede enlazar Ethernet directamente con fibra óptica.';
       return;
     }
+    const speedMbps=await window.NetmapLinkSpeedPicker.choose();
+    if(speedMbps===null)return;
     try{
-      const result=await post('api/guardar_enlace_existente.php',{
+      const result=await post(moduleUrl('api/guardar_enlace_existente.php'),{
         id_puerto_origen:pendingEditPort.id,
-        id_puerto_destino:Number(button.dataset.portId)
+        id_puerto_destino:Number(button.dataset.portId),
+        velocidad_mbps:speedMbps
       });
       pendingEditPort=null;
       await Promise.all([loadPorts(false),refreshTargetPorts()]);
@@ -630,7 +654,20 @@
     const groupId=Number(target.dataset.groupId),group=draftGroups.find(item=>Number(item.id)===groupId);
     if(!group)return;
     const field=target.dataset.field,oldValue=group[field];
-    if(field==='cantidad'){
+    if(isFiberModule&&field==='secciones'){
+      const sections=Number(target.value),quantity=sections*12;
+      if(!Number.isInteger(sections)||sections<1||sections>42){target.value=oldValue;return;}
+      if(quantity<Number(group.cantidad)&&!confirmPortRemoval(groupId,quantity,quantity)){
+        target.value=oldValue;return;
+      }
+      if(quantity<Number(group.cantidad)){
+        const existing=groupPortSets(ports).find(items=>Number(items[0].grupo_puerto)===groupId)||[];
+        if(pendingEditPort&&existing.slice(quantity).some(port=>Number(port.id_puerto)===pendingEditPort.id))pendingEditPort=null;
+      }
+      group.medio='FIBRA';
+      group.secciones=sections;
+      group.cantidad=quantity;
+    }else if(field==='cantidad'){
       const quantity=Number(target.value);
       if(!Number.isInteger(quantity)||quantity<1||quantity>128){target.value=oldValue;return;}
       if(quantity<Number(oldValue)&&!confirmPortRemoval(groupId,quantity,quantity)){
@@ -662,7 +699,7 @@
   });
   $('#addPortGroup').addEventListener('click',()=>{
     const id=Math.max(0,...draftGroups.map(group=>Number(group.id)||0))+1;
-    draftGroups.push({id,medio:'UTP',alcance:'LAN',cantidad:8,secciones:1});
+    draftGroups.push({id,medio:isFiberModule?'FIBRA':'UTP',alcance:'LAN',cantidad:isFiberModule?12:8,secciones:1});
     updatePortConfiguration();
   });
   $('#portsBody').addEventListener('click',async event=>{
@@ -680,10 +717,19 @@
         const port=ports.find(item=>Number(item.id_puerto)===id);
         if(!port)return;
         if(isLinked(port)&&button.dataset.state!=='NO_DISPONIBLE'){alert('Primero quita el enlace de este puerto para asignarle otro estado.');return;}
-        await post('api/cambiar_estado_puerto.php',{id_puerto:id,estado:button.dataset.state});
+        await post(moduleUrl('api/cambiar_estado_puerto.php'),{id_puerto:id,estado:button.dataset.state});
       }else if(action==='unlink'){
         if(!confirm('¿Eliminar el enlace guardado y liberar ambos puertos?'))return;
-        await post('api/eliminar_enlace_puerto.php',{id_puerto:id});
+        await post(moduleUrl('api/eliminar_enlace_puerto.php'),{id_puerto:id});
+      }else if(action==='edit-speed'){
+        const speedMbps=await window.NetmapLinkSpeedPicker.choose({
+          title:'Editar velocidad del enlace',
+          label:'Selecciona la nueva velocidad para este enlace.',
+          initial:Number(button.dataset.speed)||1000
+        });
+        if(speedMbps===null)return;
+        await post(moduleUrl('api/actualizar_velocidad_enlace.php'),{id_enlace:id,velocidad_mbps:speedMbps});
+        $('#linkMessage').textContent=`Velocidad del enlace actualizada a ${speedMbps} Mbps.`;
       }
       $('#portsBody').querySelectorAll('.state-options').forEach(menu=>menu.hidden=true);
       await loadPorts();
@@ -738,7 +784,7 @@
     try{
       let result;
       for(let attempt=0;attempt<3;attempt++){
-        try{result=await post('api/actualizar_equipo_edicion.php',payload);break;}
+        try{result=await post(moduleUrl('api/actualizar_equipo_edicion.php'),payload);break;}
         catch(error){
           const affected=error.data?.enlaces_afectados;
           if(error.status!==409||!Array.isArray(affected)||!affected.length||attempt===2)throw error;
@@ -756,7 +802,8 @@
       Object.assign(old,equipmentFields,{
         id_sede:Number($('#sede').value),
         nombre_sede:$('#sede').selectedOptions[0]?.textContent||'',
-        numero_piso:$('#piso').selectedOptions[0]?.textContent||''
+        numero_piso:$('#piso').selectedOptions[0]?.textContent||'',
+        ruta_icono:data.tipos.find(item=>Number(item.id_tipo_equipo)===Number(payload.id_tipo_equipo))?.ruta_icono||''
       });
       $('#pageTitle').textContent='Editar: '+payload.nombre_equipo;
       $('#selectedEquipment').textContent=`Equipo seleccionado: ${payload.nombre_equipo} · ${$('#sede').selectedOptions[0]?.textContent||'Sin sede'} · ${floorLabel($('#piso').selectedOptions[0]?.textContent)}`;

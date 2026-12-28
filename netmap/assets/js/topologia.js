@@ -2,6 +2,7 @@
     'use strict';
 
     const $ = (selector, root = document) => root.querySelector(selector);
+    const moduleUrl = path => window.netmapModuleUrl ? window.netmapModuleUrl(path) : path;
     const state = {
         equipos: [],
         enlaces: [],
@@ -27,6 +28,11 @@
     const floorDisplay = value => /^piso\b/i.test(String(value || '')) ? String(value) : 'Piso ' + (value || '—');
     const mediumKey = link => String(link.medio_origen || link.medio_destino || '').toUpperCase().includes('FIBRA') ? 'fiber' : 'ethernet';
     const mediumLabel = medium => medium === 'fiber' ? 'Fibra óptica' : 'Ethernet';
+    const speedLabel = link => {
+        const members = Array.isArray(link.members) ? link.members : [link];
+        const speeds = [...new Set(members.map(item => Number(item.velocidad_mbps)).filter(value => [10,100,1000].includes(value)))];
+        return speeds.length ? speeds.map(speed => speed + ' Mbps').join(' / ') : 'Velocidad sin registrar';
+    };
     const pairKey = link => [Number(link.id_equipo_origen), Number(link.id_equipo_destino)].sort((a, b) => a - b).join(':');
 
     function parseInspectKey(key) {
@@ -108,7 +114,7 @@
     async function loadTopology() {
         status('Consultando equipos y enlaces…');
         try {
-            const response = await fetch('api/obtener_topologia.php', {
+            const response = await fetch(moduleUrl('api/obtener_topologia.php'), {
                 headers: { Accept: 'application/json' },
                 cache: 'no-store'
             });
@@ -203,28 +209,32 @@
         node.style.left = Math.max(25, Number(item.posicion_x) || 0) + 'px';
         node.style.top = Math.max(25, Number(item.posicion_y) || 0) + 'px';
 
-        const icon = String(item.icono_mostrar || '');
-        const safeIcon = /^(https?:\/\/|assets\/|\/|\.\/|\.\.\/)/i.test(icon) ? icon : '';
+        const validIcon = value => {
+            const icon = String(value || '');
+            return /^(https?:\/\/|assets\/|\/|\.\/|\.\.\/)/i.test(icon) ? icon : '';
+        };
+        const iconCandidates = [...new Set([validIcon(item.icono_mostrar), validIcon(item.ruta_icono)].filter(Boolean))];
+        const nodeInfo = [item.nombre_mostrar, item.nombre_tipo, item.direccion_ip || 'Sin IP',
+            (item.nombre_sede || 'Sede sin asignar') + ' · ' + floorDisplay(item.numero_piso)].join(' · ');
+        node.setAttribute('aria-label', nodeInfo);
         node.innerHTML =
-            '<div class="topo-node-visual"><img src="' + escapeHtml(safeIcon) + '" alt="" onerror="this.style.display=\'none\'"></div>' +
-            '<div class="topo-node-copy">' +
-                '<strong title="' + escapeHtml(item.nombre_mostrar) + '">' + escapeHtml(item.nombre_mostrar) + '</strong>' +
-                '<span>' + escapeHtml([item.nombre_tipo, item.marca, item.modelo].filter(Boolean).join(' · ')) + '</span>' +
-                '<span>' + escapeHtml(item.nombre_sede || 'Sede sin asignar') + ' · ' + escapeHtml(floorDisplay(item.numero_piso)) + '</span>' +
-                '<span>' + escapeHtml(item.direccion_ip || 'Sin IP') + '</span>' +
-            '</div>' +
-            '<div class="topo-node-meta"><span>' + Number(item.total_puertos || 0) + ' puertos</span>' +
-            '<span class="' + (Number(item.puertos_enlazados) > 0 ? 'has-links' : '') + '">' +
-            Number(item.puertos_enlazados || 0) + ' enlazados</span></div>' +
-            '<div class="topo-node-capabilities">' +
-                '<span><b>Alcance:</b> ' + escapeHtml(item.alcances_puertos || '—') + '</span>' +
-                '<span><b>Medio:</b> ' + escapeHtml(item.medios_puertos || '—') + '</span>' +
-            '</div>' +
+            '<div class="topo-node-visual"><img src="' + escapeHtml(iconCandidates[0] || '') + '" alt=""></div>' +
             (summaries.length ? '<div class="topo-node-link-summaries">' + summaries.map(group =>
-                '<button type="button" class="topo-node-link-summary ' + group.medium + '" data-inspect-key="' +
-                escapeHtml(group.groupKey) + '"><i></i>' + escapeHtml(mediumLabel(group.medium)) +
-                ' · ' + group.members.length + '</button>'
+                '<button type="button" aria-label="' + escapeHtml(mediumLabel(group.medium) + ' · ' + group.members.length + ' enlaces') +
+                '" title="' + escapeHtml(mediumLabel(group.medium) + ' · ' + group.members.length + ' enlaces') +
+                '" class="topo-node-link-summary ' + group.medium + '" data-inspect-key="' +
+                escapeHtml(group.groupKey) + '"><i></i></button>'
             ).join('') + '</div>' : '');
+        const iconImage = $('.topo-node-visual img', node);
+        let nextIcon = 1;
+        iconImage.addEventListener('error', () => {
+            if (nextIcon < iconCandidates.length) {
+                iconImage.src = iconCandidates[nextIcon++];
+            } else {
+                iconImage.hidden = true;
+            }
+        });
+        if (!iconCandidates.length) iconImage.hidden = true;
 
         node.addEventListener('pointerdown', beginDrag);
         node.addEventListener('mouseenter', event => setInspectHover('node', Number(item.id_equipo), true, event));
@@ -249,18 +259,18 @@
             });
         });
         node.addEventListener('dblclick', () => {
-            window.location.href = 'equipos_editar_puertos.php?id=' + encodeURIComponent(item.id_equipo);
+            window.location.href = moduleUrl('equipos_editar_puertos.php?id=' + encodeURIComponent(item.id_equipo));
         });
-        node.title = 'Pasa el cursor para resaltar · Clic para fijar o quitar · Arrastra para mover · Doble clic para editar';
+        node.title = nodeInfo + ' · Pasa el cursor para ver detalles · Clic para fijar · Doble clic para editar';
         return node;
     }
 
     function sizeStage(equipment) {
         const liveNodes = [...nodesBox.querySelectorAll('.topo-node')];
-        const maxX = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.left) || 0) + 300), 0);
-        const maxY = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.top) || 0) + 180), 0);
-        const width = Math.max(viewport.clientWidth, maxX + 420, 1200);
-        const height = Math.max(viewport.clientHeight, maxY + 260, 900);
+        const maxX = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.left) || 0) + 80), 0);
+        const maxY = liveNodes.reduce((max, node) => Math.max(max, (parseFloat(node.style.top) || 0) + 80), 0);
+        const width = Math.max(viewport.clientWidth, maxX + 140, 1200);
+        const height = Math.max(viewport.clientHeight, maxY + 140, 900);
         stage.style.width = width + 'px';
         stage.style.height = height + 'px';
         linksSvg.setAttribute('width', width);
@@ -298,8 +308,8 @@
         incidentEdges.forEach((edgeKeys, equipmentId) => {
             const node = nodes.get(equipmentId);
             if (!node) return;
-            const widthLimit = Math.max(0, (node.offsetWidth || 238) / 2 - 14);
-            const heightLimit = Math.max(0, (node.offsetHeight || 150) / 2 - 14);
+            const widthLimit = Math.max(0, (node.offsetWidth || 72) / 2 - 10);
+            const heightLimit = Math.max(0, (node.offsetHeight || 72) / 2 - 10);
             const widthStep = edgeKeys.length > 1 ? Math.min(12, widthLimit * 2 / (edgeKeys.length - 1)) : 0;
             const heightStep = edgeKeys.length > 1 ? Math.min(10, heightLimit * 2 / (edgeKeys.length - 1)) : 0;
             edgeKeys.forEach((edgeKey, index) => {
@@ -319,7 +329,7 @@
             if (Math.abs(aLeft - bLeft) >= 80) return max;
             const edgeKey = link.groupKey || String(link.id_enlace);
             const lane = verticalLaneIndexes.get(edgeKey) || 0;
-            return Math.max(max, Math.max(aLeft, bLeft) + 345 + lane * 24);
+            return Math.max(max, Math.max(aLeft, bLeft) + 125 + lane * 24);
         }, parseFloat(stage.style.width) || viewport.clientWidth);
         if (requiredWidth > (parseFloat(stage.style.width) || 0)) {
             stage.style.width = requiredWidth + 'px';
@@ -348,6 +358,9 @@
                 top: parseFloat(destination.style.top) || 0
             };
             let x1, y1, x2, y2, pathData, labelX, labelY;
+            let startEquipmentId, endEquipmentId;
+            let startPortLabelX, startPortLabelY, startPortLabelAnchor;
+            let endPortLabelX, endPortLabelY, endPortLabelAnchor;
             const edgeKey = link.groupKey || String(link.id_enlace);
             const originOffset = endpointOffsets.get(edgeKey)?.get(Number(link.id_equipo_origen)) || {x:0,y:0};
             const destinationOffset = endpointOffsets.get(edgeKey)?.get(Number(link.id_equipo_destino)) || {x:0,y:0};
@@ -359,25 +372,45 @@
                 const lowerId = Number(lower.node.dataset.id);
                 const upperOffset = endpointOffsets.get(edgeKey)?.get(upperId) || {x:0};
                 const lowerOffset = endpointOffsets.get(edgeKey)?.get(lowerId) || {x:0};
-                x1 = upper.pos.left + (upper.node.offsetWidth || 238) / 2 + upperOffset.x;
-                y1 = upper.pos.top + (upper.node.offsetHeight || 112);
-                x2 = lower.pos.left + (lower.node.offsetWidth || 238) / 2 + lowerOffset.x;
+                x1 = upper.pos.left + (upper.node.offsetWidth || 72) / 2 + upperOffset.x;
+                y1 = upper.pos.top + (upper.node.offsetHeight || 72);
+                x2 = lower.pos.left + (lower.node.offsetWidth || 72) / 2 + lowerOffset.x;
                 y2 = lower.pos.top;
                 const routeLane = verticalLaneIndexes.get(edgeKey) || 0;
-                const laneX = Math.max(a.left, b.left) + 305 + routeLane * 24;
+                const laneX = Math.max(a.left, b.left) + 105 + routeLane * 24;
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + laneX + ' V ' + y2 + ' H ' + x2;
                 labelX = laneX;
                 labelY = (y1 + y2) / 2 - 9 - routeLane * 12;
+                startEquipmentId = upperId;
+                endEquipmentId = lowerId;
+                const startOffset = Math.min(18, Math.abs(laneX - x1) / 2);
+                const endOffset = Math.min(18, Math.abs(laneX - x2) / 2);
+                startPortLabelX = x1 + Math.sign(laneX - x1) * startOffset;
+                startPortLabelY = y1;
+                startPortLabelAnchor = 'middle';
+                endPortLabelX = x2 + Math.sign(laneX - x2) * endOffset;
+                endPortLabelY = y2;
+                endPortLabelAnchor = 'middle';
             } else {
                 const aIsLeft = a.left < b.left;
-                x1 = aIsLeft ? a.left + (origin.offsetWidth || 238) : a.left;
-                x2 = aIsLeft ? b.left : b.left + (destination.offsetWidth || 238);
-                y1 = a.top + (origin.offsetHeight || 112) / 2 + originOffset.y;
-                y2 = b.top + (destination.offsetHeight || 112) / 2 + destinationOffset.y;
+                x1 = aIsLeft ? a.left + (origin.offsetWidth || 72) : a.left;
+                x2 = aIsLeft ? b.left : b.left + (destination.offsetWidth || 72);
+                y1 = a.top + (origin.offsetHeight || 72) / 2 + originOffset.y;
+                y2 = b.top + (destination.offsetHeight || 72) / 2 + destinationOffset.y;
                 const midX = (x1 + x2) / 2 + laneOffset;
                 pathData = 'M ' + x1 + ' ' + y1 + ' H ' + midX + ' V ' + y2 + ' H ' + x2;
                 labelX = midX;
                 labelY = (y1 + y2) / 2 - 9;
+                startEquipmentId = aIsLeft ? Number(link.id_equipo_origen) : Number(link.id_equipo_destino);
+                endEquipmentId = aIsLeft ? Number(link.id_equipo_destino) : Number(link.id_equipo_origen);
+                const startOffset = Math.min(18, Math.abs(midX - x1) / 2);
+                const endOffset = Math.min(18, Math.abs(midX - x2) / 2);
+                startPortLabelX = x1 + Math.sign(midX - x1) * startOffset;
+                startPortLabelY = y1;
+                startPortLabelAnchor = 'middle';
+                endPortLabelX = x2 + Math.sign(midX - x2) * endOffset;
+                endPortLabelY = y2;
+                endPortLabelAnchor = 'middle';
             }
 
             const medium = link.medium || mediumKey(link);
@@ -402,10 +435,27 @@
             label.setAttribute('x', String(labelX));
             label.setAttribute('y', String(labelY));
             label.setAttribute('text-anchor', 'middle');
-            label.textContent = link.members
+            label.textContent = (link.members
                 ? mediumLabel(medium) + (link.members.length > 1 ? ' ×' + link.members.length : '')
-                : 'P' + link.puerto_origen + ' ↔ P' + link.puerto_destino;
+                : '') + (link.members ? ' · ' : '') + speedLabel(link);
             linksSvg.appendChild(label);
+
+            if (!link.groupKey && !link.members) {
+                const addPortLabel = (x, y, port, anchor) => {
+                    const portLabel = document.createElementNS(NS, 'text');
+                    portLabel.setAttribute('class', 'link-port-label');
+                    portLabel.setAttribute('x', String(x));
+                    portLabel.setAttribute('y', String(y));
+                    portLabel.setAttribute('text-anchor', anchor);
+                    portLabel.setAttribute('dominant-baseline', 'middle');
+                    portLabel.textContent = 'P' + port;
+                    linksSvg.appendChild(portLabel);
+                };
+                const portForEquipment = equipmentId =>
+                    Number(link.id_equipo_origen) === equipmentId ? link.puerto_origen : link.puerto_destino;
+                addPortLabel(startPortLabelX, startPortLabelY, portForEquipment(startEquipmentId), startPortLabelAnchor);
+                addPortLabel(endPortLabelX, endPortLabelY, portForEquipment(endEquipmentId), endPortLabelAnchor);
+            }
         });
     }
 
@@ -467,7 +517,7 @@
                 return ['Enlace ' + (index + 1), (source?.nombre_mostrar || 'Equipo #' + link.id_equipo_origen) +
                     ' · Puerto ' + link.puerto_origen + ' ↔ ' +
                     (target?.nombre_mostrar || 'Equipo #' + link.id_equipo_destino) +
-                    ' · Puerto ' + link.puerto_destino];
+                    ' · Puerto ' + link.puerto_destino + ' · ' + speedLabel(link)];
             });
         } else {
             const link = state.enlaces.find(value => Number(value.id_enlace) === Number(id));
@@ -481,7 +531,8 @@
                 ['Destino', target?.nombre_mostrar || ('Equipo #' + link.id_equipo_destino)],
                 ['Puerto destino', link.puerto_destino],
                 ['Medio', link.medio_origen || link.medio_destino || '—'],
-                ['Conexión', (link.medio_origen || '') === 'FIBRA' || (link.medio_destino || '') === 'FIBRA' ? 'Fibra óptica' : 'Ethernet']
+                ['Conexión', (link.medio_origen || '') === 'FIBRA' || (link.medio_destino || '') === 'FIBRA' ? 'Fibra óptica' : 'Ethernet'],
+                ['Velocidad', speedLabel(link)]
             ];
         }
         panel.innerHTML = '<strong>' + escapeHtml(title) + (isPinned ? ' · Fijado' : '') + '</strong>' +
@@ -710,8 +761,8 @@
             components.push(layers);
         }
 
-        const maxNodeWidth = Math.max(238, ...[...nodeElements.values()].map(node => node.offsetWidth || 238));
-        const maxNodeHeight = Math.max(150, ...[...nodeElements.values()].map(node => node.offsetHeight || 150));
+        const maxNodeWidth = Math.max(72, ...[...nodeElements.values()].map(node => node.offsetWidth || 72));
+        const maxNodeHeight = Math.max(72, ...[...nodeElements.values()].map(node => node.offsetHeight || 72));
         const layerById = new Map();
         components.forEach((layers, componentIndex) => layers.forEach((layer, layerIndex) =>
             layer.forEach(id => layerById.set(id, componentIndex + ':' + layerIndex))
@@ -758,7 +809,7 @@
         if (!positions.length) return;
 
         try {
-            const response = await fetch('api/guardar_posiciones_topologia.php', {
+            const response = await fetch(moduleUrl('api/guardar_posiciones_topologia.php'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({ posiciones: positions })
@@ -781,7 +832,7 @@
     }
 
     function setZoom(nextZoom) {
-        state.zoom = Math.min(1.5, Math.max(.55, nextZoom));
+        state.zoom = Math.min(2.5, Math.max(.25, nextZoom));
         nodesBox.style.transform = 'scale(' + state.zoom + ')';
         nodesBox.style.transformOrigin = 'top left';
         linksSvg.style.transform = 'scale(' + state.zoom + ')';
@@ -810,7 +861,7 @@
         $('#registrationOverlay').hidden = false;
         const frame = $('#registrationFrame');
         if (frame.src === 'about:blank' || !frame.src.includes('equipos_agregar.php')) {
-            frame.src = 'equipos_agregar.php?embed=1' + (mode === 'existing-link' ? '&mode=existing-link' : '');
+            frame.src = moduleUrl('equipos_agregar.php?embed=1' + (mode === 'existing-link' ? '&mode=existing-link' : ''));
         }
         document.body.classList.add('modal-open');
         $('#registrationModeNote').hidden = mode !== 'existing-link';
@@ -826,74 +877,84 @@
         }
     }
 
-    function exportSvg() {
+    async function exportSvg() {
         const equipment = filteredEquipment();
-        const ids = new Set(equipment.map(item => Number(item.id_equipo)));
-        const links = filteredLinks(ids);
+        const view = state.linkView;
+        const zoom = state.zoom;
+        const linkMarkup = linksSvg.innerHTML;
         const livePosition = new Map([...nodesBox.querySelectorAll('.topo-node')].map(node => [
             Number(node.dataset.id),
             { x: parseFloat(node.style.left) || 0, y: parseFloat(node.style.top) || 0 }
         ]));
-        const width = Math.max(1200, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.x || 0) + 330));
-        const height = Math.max(700, ...equipment.map(item => (livePosition.get(Number(item.id_equipo))?.y || 0) + 190));
-        const nodeById = new Map(equipment.map(item => [Number(item.id_equipo), item]));
-        const nodeMarkup = equipment.map(item => {
-            const live = livePosition.get(Number(item.id_equipo)) || { x: Number(item.posicion_x) || 0, y: Number(item.posicion_y) || 0 };
-            const x = live.x;
-            const y = live.y;
-            const title = escapeHtml(item.nombre_mostrar);
-            const meta = escapeHtml([item.nombre_tipo, item.direccion_ip].filter(Boolean).join(' · '));
-            return '<g transform="translate(' + x + ' ' + y + ')">' +
-                '<rect width="238" height="112" rx="12" fill="#142239" stroke="#3b536f"/>' +
-                '<text x="14" y="30" fill="#f1f7ff" font-size="14" font-weight="700">' + title + '</text>' +
-                '<text x="14" y="53" fill="#a9bdd6" font-size="10">' + meta + '</text>' +
-                '<text x="14" y="83" fill="#67e8f9" font-size="10">' +
-                    Number(item.total_puertos || 0) + ' puertos · ' + Number(item.puertos_enlazados || 0) + ' enlazados</text>' +
-                '</g>';
-        }).join('');
-
-        const edgeMarkup = links.map((link, index) => {
-            const a = nodeById.get(Number(link.id_equipo_origen));
-            const b = nodeById.get(Number(link.id_equipo_destino));
-            if (!a || !b) return '';
-            const pa = livePosition.get(Number(a.id_equipo)) || { x: Number(a.posicion_x) || 0, y: Number(a.posicion_y) || 0 };
-            const pb = livePosition.get(Number(b.id_equipo)) || { x: Number(b.posicion_x) || 0, y: Number(b.posicion_y) || 0 };
-            let pathData;
-            if (Math.abs(pa.x - pb.x) < 80) {
-                const upper = pa.y <= pb.y ? pa : pb;
-                const lower = upper === pa ? pb : pa;
-                const laneX = Math.max(pa.x, pb.x) + 270 + (index % 4) * 14;
-                pathData = 'M ' + (upper.x + 119) + ' ' + (upper.y + 112) +
-                    ' H ' + laneX + ' V ' + lower.y + ' H ' + (lower.x + 119);
-            } else {
-                const aIsLeft = pa.x < pb.x;
-                const x1 = aIsLeft ? pa.x + 238 : pa.x;
-                const x2 = aIsLeft ? pb.x : pb.x + 238;
-                const y1 = pa.y + 56;
-                const y2 = pb.y + 56;
-                const mid = (x1 + x2) / 2;
-                pathData = 'M ' + x1 + ' ' + y1 + ' H ' + mid + ' V ' + y2 + ' H ' + x2;
-            }
-            const fiber = String(link.medio_origen || '').toUpperCase().includes('FIBRA');
-            const color = fiber ? '#38bdf8' : '#fb7185';
-            const dash = fiber ? '' : ' stroke-dasharray="8 6"';
-            return '<path d="' + pathData +
-                '" fill="none" stroke="' + color + '" stroke-width="3"' + dash + '/>';
-        }).join('');
-
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
-            '" viewBox="0 0 ' + width + ' ' + height + '">' +
-            '<rect width="100%" height="100%" fill="#080f1d"/>' +
+        const width = Math.max(1200, parseFloat(stage.style.width) || viewport.clientWidth);
+        const height = Math.max(900, parseFloat(stage.style.height) || viewport.clientHeight);
+        const lightTheme = document.body.classList.contains('theme-light');
+        const nodeFill = lightTheme ? '#ffffff' : '#142239';
+        const nodeStroke = lightTheme ? '#cbd5e1' : '#3b536f';
+        let nodeMarkup;
+        try {
+            nodeMarkup = await Promise.all(equipment.map(async item => {
+                const live = livePosition.get(Number(item.id_equipo)) || {
+                    x: Number(item.posicion_x) || 0,
+                    y: Number(item.posicion_y) || 0
+                };
+                const node = nodesBox.querySelector('.topo-node[data-id="' + Number(item.id_equipo) + '"]');
+                const image = node && $('.topo-node-visual img', node);
+                let icon = '';
+                if (image && !image.hidden && (image.currentSrc || image.src)) {
+                    const response = await fetch(image.currentSrc || image.src);
+                    if (!response.ok) throw new Error('No se pudo cargar una imagen de equipo para la exportación.');
+                    const imageBlob = await response.blob();
+                    icon = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || ''));
+                        reader.onerror = () => reject(reader.error || new Error('No se pudo preparar una imagen de equipo.'));
+                        reader.readAsDataURL(imageBlob);
+                    });
+                }
+                const title = escapeHtml(item.nombre_mostrar);
+                const summaries = view === 'equipment' && node
+                    ? [...node.querySelectorAll('.topo-node-link-summary')]
+                    : [];
+                const summaryMarkup = summaries.map((summary, index) => {
+                    const markerX = 61 + index * 14;
+                    const fiber = summary.classList.contains('fiber');
+                    const color = fiber ? '#ef4444' : '#2563eb';
+                    const dash = fiber ? ' stroke-dasharray="3 2"' : '';
+                    return '<circle cx="' + markerX + '" cy="68" r="7.5" fill="' + (lightTheme ? '#f1f5f9' : '#1d2c43') +
+                        '" stroke="' + nodeStroke + '"/><path d="M ' + (markerX - 4.5) + ' 68 H ' + (markerX + 4.5) +
+                        '" fill="none" stroke="' + color + '" stroke-width="2"' + dash + '/>';
+                }).join('');
+                return '<g transform="translate(' + live.x + ' ' + live.y + ')">' +
+                    '<title>' + title + '</title><circle cx="36" cy="36" r="35" fill="' + nodeFill + '" stroke="' + nodeStroke + '"/>' +
+                    (icon ? '<image href="' + escapeHtml(icon) + '" x="10" y="10" width="52" height="52" preserveAspectRatio="xMidYMid meet"/>' : '') +
+                    summaryMarkup + '</g>';
+            })).then(markup => markup.join(''));
+        } catch (error) {
+            status('No se pudo exportar el SVG: ' + error.message);
+            return;
+        }
+        const textFill = lightTheme ? '#172033' : '#dbeafe';
+        const textStroke = lightTheme ? '#ffffff' : '#08111f';
+        const background = lightTheme ? '#eef2f7' : '#080f1d';
+        const gridColor = lightTheme ? '#cbd5e1' : '#26364e';
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.ceil(width * zoom) +
+            '" height="' + Math.ceil(height * zoom) + '" viewBox="0 0 ' + width + ' ' + height + '">' +
+            '<style>.map-links path{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}.map-links path.fiber{stroke:#ef4444;stroke-dasharray:8 6}.map-links path.ethernet{stroke:#2563eb}.map-links text{fill:' +
+            textFill + ';stroke:' + textStroke + ';stroke-width:4px;paint-order:stroke;font:11px monospace}.map-links text.link-port-label{fill:' +
+            (lightTheme ? '#075985' : '#fef08a') + ';stroke:' + textStroke + ';stroke-width:3px;font-size:10px;font-weight:800}</style>' +
+            '<rect width="' + width + '" height="' + height + '" fill="' + background + '"/>' +
             '<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">' +
-            '<circle cx="1" cy="1" r="1" fill="#26364e"/></pattern></defs>' +
-            '<rect width="100%" height="100%" fill="url(#grid)"/>' + edgeMarkup + nodeMarkup + '</svg>';
+            '<circle cx="1" cy="1" r="1" fill="' + gridColor + '"/></pattern></defs>' +
+            '<rect width="' + width + '" height="' + height + '" fill="url(#grid)"/>' +
+            '<g class="map-links">' + linkMarkup + '</g>' + nodeMarkup + '</svg>';
         const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
         anchor.download = 'netmap-topologia.svg';
         anchor.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         status('Imagen SVG preparada.');
     }
 

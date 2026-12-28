@@ -1,10 +1,11 @@
+<?php require_once __DIR__ . '/includes/require_red_module.php'; ?>
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NetMap · Sugerencias de imágenes</title>
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
     <style>
         body { margin:0; padding:16px; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
         main { max-width:1100px; margin:auto; }
@@ -18,7 +19,7 @@
         html.netmap-dark .suggestion-card small { color:#b6c4d6; }
     </style>
 </head>
-<body>
+<body class="<?= $netmapModuleKey === 'fibra' ? 'fiber-module' : '' ?>">
 <main>
     <p id="suggestionMessage" class="empty" role="status" aria-live="polite">Cargando imágenes sugeridas…</p>
     <div id="suggestionGrid" class="suggestion-grid"></div>
@@ -26,12 +27,18 @@
 <script>
 (() => {
     const typeId = new URLSearchParams(location.search).get('tipo') || '';
+    const moduleKey = new URLSearchParams(location.search).get('modulo') === 'fibra' ? 'fibra' : 'red';
+    const moduleUrl = path => {
+        const url = new URL(path, location.href);
+        if (moduleKey === 'fibra') url.searchParams.set('modulo', 'fibra');
+        return url.pathname + url.search + url.hash;
+    };
     const message = document.getElementById('suggestionMessage');
     const grid = document.getElementById('suggestionGrid');
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[char]));
-    fetch('api/gestionar_imagenes_sugeridas.php' + (typeId ? '?tipo=' + encodeURIComponent(typeId) : ''), {
+    fetch(moduleUrl('api/gestionar_imagenes_sugeridas.php' + (typeId ? '?tipo=' + encodeURIComponent(typeId) : '')), {
         headers: {Accept:'application/json'}
     }).then(async response => {
         const data = await response.json();

@@ -1,6 +1,8 @@
 <?php
 header('Content-Type: application/json');
 require_once "conexion.php";
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
+require_once __DIR__ . '/text_utils.php';
 
 function netmapTitleCaseFirstCompat(string $value): string {
     $value = trim($value);
@@ -24,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $numero_puertos = intval($_POST['numero_puertos'] ?? 0);
     $posicion_x     = floatval($_POST['posicion_x'] ?? 0);
     $posicion_y     = floatval($_POST['posicion_y'] ?? 0);
-    $observaciones = ucfirst(trim($_POST['observaciones'] ?? ''));
+    $observaciones = netmapCapitalizeFirst((string)($_POST['observaciones'] ?? ''));
     
     
     
@@ -65,6 +67,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(["estado" => "error", "mensaje" => "Por favor llena todos los campos obligatorios."]);
         exit;
     }
+    $tipoCheck = $conexion->prepare('SELECT id_tipo_equipo FROM tipos_equipo WHERE id_tipo_equipo=? AND id_modulo=?');
+    $tipoCheck->bind_param('ii', $id_tipo_equipo, $netmapModuleId);
+    $tipoCheck->execute();
+    if (!$tipoCheck->get_result()->fetch_assoc()) {
+        http_response_code(400);
+        echo json_encode(["estado" => "error", "mensaje" => "El tipo de equipo no pertenece a este módulo."]);
+        exit;
+    }
+    if ($netmapModuleKey === 'fibra' && ($numero_puertos < 12 || $numero_puertos > 512 || $numero_puertos % 12 !== 0)) {
+        http_response_code(400);
+        echo json_encode(["estado" => "error", "mensaje" => "En Fibra la cantidad debe ser múltiplo de 12 y no superar 512 puertos."]);
+        exit;
+    }
 
     // Insertar el equipo en la base de datos
     $sql = "INSERT INTO equipos (id_piso, id_tipo_equipo, icono, nombre_equipo, marca, modelo, serial, direccion_ip, numero_puertos, posicion_x, posicion_y, observaciones) 
@@ -79,15 +94,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Generar automáticamente los puertos físicos
         if ($numero_puertos > 0) {
-            $sql_puerto = "INSERT INTO puertos (id_equipo, numero_puerto, tipo_puerto, estado) VALUES (?, ?, 'RED', 'DISPONIBLE')";
+            $portType = $netmapModuleKey === 'fibra' ? 'FIBRA' : 'RED';
+            $portMedium = $netmapModuleKey === 'fibra' ? 'FIBRA' : 'UTP';
+            $portSections = $netmapModuleKey === 'fibra' ? intdiv($numero_puertos, 12) : 1;
+            $sql_puerto = "INSERT INTO puertos (id_equipo, numero_puerto, tipo_puerto, estado, alcance, medio, grupo_puerto, secciones_fisicas) VALUES (?, ?, ?, 'DISPONIBLE', 'LAN', ?, 1, ?)";
             $stmt_puerto = $conexion->prepare($sql_puerto);
 
             for ($i = 1; $i <= $numero_puertos; $i++) {
-                $stmt_puerto->bind_param("ii", $id_equipo_nuevo, $i);
+                $stmt_puerto->bind_param("iissi", $id_equipo_nuevo, $i, $portType, $portMedium, $portSections);
                 $stmt_puerto->execute();
             }
             $stmt_puerto->close();
         }
+        netmapAudit(
+            $conexion,
+            'INSERCION',
+            'EQUIPO',
+            (int)$id_equipo_nuevo,
+            'Equipo registrado con ' . $numero_puertos . ' puertos.'
+        );
 
         echo json_encode([
             "estado" => "ok", 

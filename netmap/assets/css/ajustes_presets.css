@@ -8,6 +8,9 @@ button, input, select { font: inherit; }
 .settings-page form { display: grid; gap: 10px; align-items: end; }
 .type-form { grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.4fr) auto; }
 .preset-form { grid-template-columns: repeat(5, minmax(120px, 1fr)) auto; }
+.fiber-module .preset-form { grid-template-columns: repeat(4, minmax(120px, 1fr)) auto; }
+.fiber-module .preset-form select[name="medio"] { opacity: .75; }
+.fiber-module .preset-form input:disabled { background: #eef2f7; color: #475569; }
 .image-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .image-url-row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .settings-page label { display: grid; gap: 5px; font-size: .82rem; font-weight: 700; }
@@ -50,6 +53,7 @@ html.netmap-dark .image-drop > span { color: #b6c4d6; }
 html.netmap-dark .preset-card .preset-meta span { background: #263a55; color: #e8eef7; }
 html.netmap-dark .image-drop { background: #0b1423; border-color: #526783; }
 html.netmap-dark .image-drop.is-over { background: #142b48; border-color: #60a5fa; }
+html.netmap-dark .fiber-module .preset-form input:disabled { background: #26364c; color: #e8eef7; }
 @media(max-width:850px) {
     .type-form, .preset-form, .image-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .image-drop { grid-column: 1 / -1; }

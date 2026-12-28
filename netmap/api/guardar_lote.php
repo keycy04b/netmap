@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
+require_once __DIR__ . '/text_utils.php';
 
 function jsonExit(int $status, array $data): never
 {
@@ -87,11 +89,15 @@ try {
     $checkPort = $conexion->prepare(
         'SELECT p.id_puerto, p.id_equipo, p.estado, p.medio,
                 EXISTS(SELECT 1 FROM enlaces e WHERE e.id_puerto_origen = p.id_puerto OR e.id_puerto_destino = p.id_puerto) AS enlazado
-         FROM puertos p WHERE p.id_puerto = ? FOR UPDATE'
+         FROM puertos p
+         INNER JOIN equipos equipo ON equipo.id_equipo=p.id_equipo
+         INNER JOIN tipos_equipo tipo ON tipo.id_tipo_equipo=equipo.id_tipo_equipo
+         WHERE p.id_puerto = ? AND tipo.id_modulo=? FOR UPDATE'
     );
+    $checkType = $conexion->prepare('SELECT id_tipo_equipo FROM tipos_equipo WHERE id_tipo_equipo=? AND id_modulo=?');
     $insertLink = $conexion->prepare(
-        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, observaciones)
-         VALUES (?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
+        "INSERT INTO enlaces (id_puerto_origen, id_puerto_destino, estilo_linea, color_linea, velocidad_mbps, observaciones)
+         VALUES (?, ?, ?, ?, ?, 'Enlace creado desde el registro de equipos')"
     );
     $updatePort = $conexion->prepare("UPDATE puertos SET estado = 'NO_DISPONIBLE' WHERE id_puerto = ?");
 
@@ -109,11 +115,16 @@ try {
         $model = netmapTitleCaseFirst((string)($equipment['modelo'] ?? ''));
         $serial = strtoupper(trim((string)($equipment['serial'] ?? '')));
         $ip = trim((string)($equipment['direccion_ip'] ?? ''));
-        $observations = trim((string)($equipment['observaciones'] ?? ''));
+        $observations = netmapCapitalizeFirst((string)($equipment['observaciones'] ?? ''));
         $groups = $equipment['grupos_puertos'] ?? [];
 
         if (!$clientId || !$floorId || !$typeId || !$brand || !$model || !$serial || !$ip) {
             throw new RuntimeException('Completa los campos obligatorios del equipo ' . ($index + 1) . '.');
+        }
+        $checkType->bind_param('ii', $typeId, $netmapModuleId);
+        $checkType->execute();
+        if (!$checkType->get_result()->fetch_assoc()) {
+            throw new RuntimeException('El tipo de equipo no pertenece a este módulo.');
         }
         if (!is_array($groups) || !$groups) {
             throw new RuntimeException('Añade al menos un grupo de puertos al equipo ' . ($index + 1) . '.');
@@ -125,7 +136,7 @@ try {
             $sections = filter_var($group['secciones'] ?? 1, FILTER_VALIDATE_INT);
             $reach = strtoupper(trim((string)($group['alcance'] ?? 'LAN')));
             $medium = strtoupper(trim((string)($group['medio'] ?? 'UTP')));
-            if (!$quantity || $quantity < 1 || $quantity > 128) {
+            if (!$quantity || $quantity < 1 || $quantity > 512) {
                 throw new RuntimeException('Cantidad de puertos inválida en equipo ' . ($index + 1) . '.');
             }
             if (!$sections || $sections < 1 || $sections > $quantity) {
@@ -136,6 +147,9 @@ try {
             }
             if (!in_array($medium, ['UTP', 'FIBRA'], true)) {
                 throw new RuntimeException('El medio solo puede ser UTP o FIBRA.');
+            }
+            if ($netmapModuleKey === 'fibra' && ($medium !== 'FIBRA' || $quantity % 12 !== 0 || $sections !== intdiv($quantity, 12))) {
+                throw new RuntimeException('En Fibra cada sección física debe contener exactamente 12 puertos.');
             }
             $totalPorts += $quantity;
         }
@@ -172,7 +186,6 @@ try {
                     'damaged' => 'DANADO',
                     default => 'DISPONIBLE'
                 };
-
                 $insertPort->bind_param(
                     'iissssii',
                     $equipmentId, $portNumber, $portType, $state, $reach, $medium, $groupNumber, $sections
@@ -185,6 +198,13 @@ try {
                 $portNumber++;
             }
         }
+        netmapAudit(
+            $conexion,
+            'INSERCION',
+            'EQUIPO',
+            $equipmentId,
+            'Equipo registrado con ' . $totalPorts . ' puertos.'
+        );
     }
 
     // Valida e inserta los enlaces dentro de la misma transacción.
@@ -195,6 +215,10 @@ try {
 
         $originId = endpointPortId($link['origen'], $newEquipmentIds, $portIdsByClient);
         $destinationId = endpointPortId($link['destino'], $newEquipmentIds, $portIdsByClient);
+        $speedMbps = filter_var($link['velocidad_mbps'] ?? null, FILTER_VALIDATE_INT);
+        if (!in_array($speedMbps, [10, 100, 1000], true)) {
+            throw new RuntimeException('Cada enlace debe tener una velocidad de 10, 100 o 1000 Mbps.');
+        }
         foreach ([$originId, $destinationId] as $portId) {
             if (isset($portsUsedInBatch[$portId])) {
                 throw new RuntimeException('Un puerto no puede tener más de un enlace. Revisa los puertos seleccionados.');
@@ -206,7 +230,7 @@ try {
         }
 
         foreach ([$originId, $destinationId] as $portId) {
-            $checkPort->bind_param('i', $portId);
+            $checkPort->bind_param('ii', $portId, $netmapModuleId);
             if (!$checkPort->execute()) {
                 throw new RuntimeException('No se pudo validar uno de los puertos del enlace.');
             }
@@ -219,10 +243,10 @@ try {
             }
         }
 
-        $checkPort->bind_param('i', $originId);
+        $checkPort->bind_param('ii', $originId, $netmapModuleId);
         $checkPort->execute();
         $originPort = $checkPort->get_result()->fetch_assoc();
-        $checkPort->bind_param('i', $destinationId);
+        $checkPort->bind_param('ii', $destinationId, $netmapModuleId);
         $checkPort->execute();
         $destinationPort = $checkPort->get_result()->fetch_assoc();
         $originMedium = strtoupper((string)($originPort['medio'] ?? 'UTP'));
@@ -230,12 +254,20 @@ try {
         if (($originMedium === 'FIBRA') !== ($destinationMedium === 'FIBRA')) {
             throw new RuntimeException('Enlace incompatible: no se puede conectar directamente Ethernet/UTP con fibra óptica.');
         }
-        $lineStyle = $originMedium === 'FIBRA' ? 'CONTINUA' : 'DISCONTINUA';
-        $lineColor = $originMedium === 'FIBRA' ? '#2563EB' : '#EF4444';
-        $insertLink->bind_param('iiss', $originId, $destinationId, $lineStyle, $lineColor);
+        $lineStyle = $originMedium === 'FIBRA' ? 'DISCONTINUA' : 'CONTINUA';
+        $lineColor = $originMedium === 'FIBRA' ? '#EF4444' : '#2563EB';
+        $insertLink->bind_param('iissi', $originId, $destinationId, $lineStyle, $lineColor, $speedMbps);
         if (!$insertLink->execute()) {
             throw new RuntimeException('Error guardando el enlace: ' . $insertLink->error);
         }
+        netmapAudit(
+            $conexion,
+            'INSERCION',
+            'ENLACE',
+            (int)$insertLink->insert_id,
+            'Enlace creado desde el registro de equipos.',
+            ['velocidad_mbps' => $speedMbps]
+        );
 
         $updatePort->bind_param('i', $originId);
         if (!$updatePort->execute()) throw new RuntimeException('No se pudo actualizar el estado del puerto de origen.');

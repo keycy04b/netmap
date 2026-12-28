@@ -31,8 +31,9 @@ CREATE TABLE `enlaces` (
   `id_enlace` int(11) NOT NULL,
   `id_puerto_origen` int(11) NOT NULL,
   `id_puerto_destino` int(11) NOT NULL,
-  `estilo_linea` enum('DISCONTINUA','CONTINUA','PERSONALIZADO') NOT NULL DEFAULT 'DISCONTINUA',
-  `color_linea` varchar(20) NOT NULL DEFAULT '#FF0000',
+  `estilo_linea` enum('DISCONTINUA','CONTINUA','PERSONALIZADO') NOT NULL DEFAULT 'CONTINUA',
+  `color_linea` varchar(20) NOT NULL DEFAULT '#2563EB',
+  `velocidad_mbps` smallint(5) unsigned DEFAULT NULL,
   `caracteristicas` text DEFAULT NULL,
   `observaciones` text DEFAULT NULL,
   `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
@@ -43,8 +44,8 @@ CREATE TABLE `enlaces` (
 --
 
 INSERT INTO `enlaces` (`id_enlace`, `id_puerto_origen`, `id_puerto_destino`, `estilo_linea`, `color_linea`, `caracteristicas`, `observaciones`, `fecha_creacion`) VALUES
-(1, 445, 25, 'DISCONTINUA', '#E83EAA', NULL, 'Enlace creado desde el registro de equipos', '2026-10-22 15:25:20'),
-(6, 591, 615, 'DISCONTINUA', '#E83EAA', NULL, 'Enlace creado desde el registro de equipos', '2026-10-22 16:02:23'),
+(1, 445, 25, 'CONTINUA', '#2563EB', NULL, 'Enlace creado desde el registro de equipos', '2026-10-22 15:25:20'),
+(6, 591, 615, 'CONTINUA', '#2563EB', NULL, 'Enlace creado desde el registro de equipos', '2026-10-22 16:02:23'),
 (7, 639, 470, 'CONTINUA', '#2563EB', NULL, 'Enlace creado desde el registro de equipos', '2026-10-27 18:29:24'),
 (8, 641, 466, 'DISCONTINUA', '#EF4444', NULL, 'Enlace creado desde el registro de equipos', '2026-10-27 18:36:13'),
 (9, 649, 640, 'CONTINUA', '#2563EB', NULL, 'Enlace creado desde el registro de equipos', '2026-10-27 18:36:14'),
@@ -729,12 +730,30 @@ INSERT INTO `puertos` (`id_puerto`, `id_equipo`, `numero_puerto`, `etiqueta_puer
 -- Estructura de tabla para la tabla `registro_auditoria`
 --
 
+CREATE TABLE `usuarios` (
+  `id_usuario` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre_usuario` varchar(100) NOT NULL,
+  `correo` varchar(190) DEFAULT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `rol` enum('ADMIN','USUARIO') NOT NULL DEFAULT 'USUARIO',
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
+  `fecha_actualizacion` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id_usuario`),
+  UNIQUE KEY `uq_usuarios_nombre` (`nombre_usuario`),
+  UNIQUE KEY `uq_usuarios_correo` (`correo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `registro_auditoria` (
   `id_log` int(11) NOT NULL,
   `tipo_accion` enum('INSERCION','MODIFICACION','ELIMINACION') NOT NULL,
-  `entidad_afectada` enum('EQUIPO','PUERTO','ENLACE','SEDE','PISO') NOT NULL,
+  `entidad_afectada` enum('EQUIPO','PUERTO','ENLACE','SEDE','PISO','TIPO_EQUIPO','PRESET','IMAGEN','TOPOLOGIA','USUARIO') NOT NULL,
   `id_registro_afectado` int(11) NOT NULL,
+  `id_usuario` int(11) DEFAULT NULL,
+  `nombre_usuario` varchar(100) NOT NULL DEFAULT 'Sin autenticar',
   `descripcion_cambio` text NOT NULL,
+  `direccion_ip` varchar(45) DEFAULT NULL,
+  `agente_usuario` varchar(512) DEFAULT NULL,
   `fecha_hora` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -777,12 +796,12 @@ CREATE TABLE `tipos_equipo` (
 --
 
 INSERT INTO `tipos_equipo` (`id_tipo_equipo`, `nombre_tipo`, `ruta_icono`) VALUES
-(1, 'Swiche', 'assets/icons/switch.png'),
-(2, 'Computadora', 'assets/icons/pc.png'),
-(3, 'Router', 'assets/icons/router.png'),
-(4, 'Servidor', 'assets/icons/server.png'),
-(5, 'Equipo de Transporte', 'assets/icons/transport.png'),
-(6, 'Teléfono IP', 'assets/icons/phone.png');
+(1, 'Swiche', 'assets/icons/switch.svg'),
+(2, 'Computadora', 'assets/icons/computer.svg'),
+(3, 'Router', 'assets/icons/router.svg'),
+(4, 'Servidor', 'assets/icons/server.svg'),
+(5, 'Equipo de Transporte', 'assets/icons/network.svg'),
+(6, 'Teléfono IP', 'assets/icons/phone.svg');
 
 --
 -- Índices para tablas volcadas
@@ -831,7 +850,8 @@ ALTER TABLE `puertos`
 -- Indices de la tabla `registro_auditoria`
 --
 ALTER TABLE `registro_auditoria`
-  ADD PRIMARY KEY (`id_log`);
+  ADD PRIMARY KEY (`id_log`),
+  ADD KEY `fk_auditoria_usuario` (`id_usuario`);
 
 --
 -- Indices de la tabla `sedes`
@@ -933,6 +953,9 @@ ALTER TABLE `pisos`
 --
 ALTER TABLE `puertos`
   ADD CONSTRAINT `fk_puertos_equipos` FOREIGN KEY (`id_equipo`) REFERENCES `equipos` (`id_equipo`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `registro_auditoria`
+  ADD CONSTRAINT `fk_auditoria_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

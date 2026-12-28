@@ -3,6 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 // Incluir la conexión
 require_once "conexion.php";
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 if (!isset($conexion) || $conexion->connect_error) {
     echo json_encode(["estado" => "error", "mensaje" => "Error de conexión a la base de datos"]);
@@ -16,9 +17,13 @@ $datos = [
 ];
 
 // 1. Obtener Tipos de Equipo
-if ($res1 = $conexion->query("SELECT id_tipo_equipo, nombre_tipo FROM tipos_equipo")) {
+if ($stmt = $conexion->prepare("SELECT id_tipo_equipo, nombre_tipo FROM tipos_equipo WHERE id_modulo=? ORDER BY nombre_tipo")) {
+    $stmt->bind_param('i', $netmapModuleId);
+    $stmt->execute();
+    $res1 = $stmt->get_result();
     $datos['tipos_equipo'] = $res1->fetch_all(MYSQLI_ASSOC);
     $res1->free();
+    $stmt->close();
 }
 
 // 2. Obtener Sedes

@@ -1,6 +1,5 @@
 <?php
 header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
 
 $host = "localhost";
 $user = "root"; // Usuario por defecto de XAMPP
@@ -11,6 +10,7 @@ $conexion = new mysqli($host, $user, $password, $database);
 
 if ($conexion->connect_error) {
     http_response_code(500);
+    header("Content-Type: application/json; charset=UTF-8");
     echo json_encode([
         "estado" => "error",
         "mensaje" => "Error de conexión a la base de datos: " . $conexion->connect_error

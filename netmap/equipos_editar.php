@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/includes/require_red_module.php';
+$moduleQuery = $netmapModuleKey === 'fibra' ? '?modulo=fibra' : '';
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {
     http_response_code(400);
@@ -10,7 +12,7 @@ if (!$id || $id < 1) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NetMap · Editar equipo</title>
+    <title>NetMap · Editar equipo · <?= $netmapModuleKey === 'fibra' ? 'Fibra' : 'Red' ?></title>
     <style>
         :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f6fb}
         *{box-sizing:border-box}body{margin:0}.top{background:#14213d;color:white;padding:16px 22px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
@@ -21,11 +23,11 @@ if (!$id || $id < 1) {
         .ports{margin-top:22px;border-top:1px solid #e2e8f0;padding-top:18px}.warning{background:#fff7ed;color:#9a3412;padding:12px;border-radius:10px;margin-top:12px;font-size:.9rem}
         @media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:16px}}
     </style>
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
-    <script src="assets/js/netmap_global.js" defer></script>
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
+    <script src="assets/js/netmap_global.js?v=<?= filemtime(__DIR__ . '/assets/js/netmap_global.js') ?>" defer></script>
 </head>
 <body>
-<header class="top"><strong>◈ NetMap · Editar equipo</strong><a href="equipos_lista.php">← Volver al listado</a></header>
+<header class="top"><strong>◈ NetMap · Editar equipo</strong><a href="equipos_lista.php<?= $moduleQuery ?>">← Volver al listado</a></header>
 <main class="wrap"><section class="panel">
     <h1 id="titulo">Editar equipo</h1><p class="muted">Modifica los datos generales. Los puertos y enlaces existentes se conservan sin cambios en esta pantalla.</p>
     <form id="formEditar">
@@ -45,12 +47,18 @@ if (!$id || $id < 1) {
         <div class="warning">No se permite cambiar aquí la cantidad ni la estructura física de puertos. Así evitamos borrar o desordenar puertos que ya tengan enlaces.</div>
         <div class="ports"><strong>Puertos y conexiones</strong><p class="muted" id="resumenPuertos">Cargando resumen…</p></div>
         <div id="mensaje" class="notice" role="status" aria-live="polite"></div>
-        <div class="actions"><a class="btn secondary" href="equipos_lista.php">Cancelar</a><button class="btn primary" id="guardar" type="submit">Guardar cambios</button></div>
+        <div class="actions"><a class="btn secondary" href="equipos_lista.php<?= $moduleQuery ?>">Cancelar</a><button class="btn primary" id="guardar" type="submit">Guardar cambios</button></div>
     </form>
 </section></main>
 <script>
 (() => {
     const id = Number(document.getElementById('id_equipo').value);
+    const moduleKey = <?= json_encode($netmapModuleKey) ?>;
+    const moduleUrl = path => {
+        const url = new URL(path, location.href);
+        if (moduleKey === 'fibra') url.searchParams.set('modulo', 'fibra');
+        return url.pathname + url.search + url.hash;
+    };
     const $ = (id) => document.getElementById(id);
     const msg = (text, kind='error') => { $('mensaje').className = `notice ${kind}`; $('mensaje').textContent = text; };
     const jsonFetch = async (url, options={}) => {
@@ -66,9 +74,9 @@ if (!$id || $id < 1) {
     const cargar = async () => {
         try {
             const [catalogos, equipo, puertos] = await Promise.all([
-                jsonFetch('api/obtener_catalogos.php'),
-                jsonFetch(`api/obtener_equipo_editar.php?id=${id}`),
-                jsonFetch(`api/obtener_puertos_equipo.php?id_equipo=${id}`)
+                jsonFetch(moduleUrl('api/obtener_catalogos.php')),
+                jsonFetch(moduleUrl(`api/obtener_equipo_editar.php?id=${id}`)),
+                jsonFetch(moduleUrl(`api/obtener_puertos_equipo.php?id_equipo=${id}`))
             ]);
             if (!equipo || !equipo.id_equipo) throw new Error('No se encontró el equipo solicitado.');
             fill($('id_tipo_equipo'), catalogos.tipos_equipo || [], 'id_tipo_equipo', r=>r.nombre_tipo, 'Selecciona un tipo');
@@ -77,7 +85,7 @@ if (!$id || $id < 1) {
             $('id_sede').value = equipo.id_sede;
             const cargarPisos = () => {
                 const pisos = (catalogos.pisos || []).filter(p => String(p.id_sede) === $('id_sede').value);
-                fill($('id_piso'), pisos, 'id_piso', p=>`Piso ${p.numero_piso}`, 'Selecciona un piso');
+                fill($('id_piso'), pisos, 'id_piso', p=>/^piso\b/i.test(String(p.numero_piso||''))?p.numero_piso:`Piso ${p.numero_piso}`, 'Selecciona un piso');
             };
             $('id_sede').addEventListener('change', cargarPisos);
             cargarPisos(); $('id_piso').value = equipo.id_piso;
@@ -94,9 +102,9 @@ if (!$id || $id < 1) {
         const payload = Object.fromEntries(['id_equipo','nombre_equipo','id_tipo_equipo','marca','modelo','serial','direccion_ip','id_sede','id_piso','icono','observaciones'].map(k=>[k, $(k).value.trim()]));
         $('guardar').disabled = true;
         try {
-            const result = await jsonFetch('api/actualizar_equipo.php', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+            const result = await jsonFetch(moduleUrl('api/actualizar_equipo.php'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
             msg(result.mensaje || 'Cambios guardados.', 'ok');
-            setTimeout(()=>location.href='equipos_lista.php', 700);
+            setTimeout(()=>location.href=moduleUrl('equipos_lista.php'), 700);
         } catch(error) { msg(error.message); }
         finally { $('guardar').disabled = false; }
     });

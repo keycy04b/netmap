@@ -1,9 +1,13 @@
+<?php
+require_once __DIR__ . '/includes/require_red_module.php';
+$moduleQuery = $netmapModuleKey === 'fibra' ? '?modulo=fibra' : '';
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NetMap - Listado General de Equipos</title>
+    <title>NetMap - Inventario de <?= $netmapModuleKey === 'fibra' ? 'Fibra' : 'Red' ?></title>
     <style>
         body {
             margin: 0;
@@ -36,6 +40,7 @@
         .botones-accion {
             display: flex;
             gap: 10px;
+            flex-wrap: wrap;
         }
         .btn {
             background-color: #3498db;
@@ -205,6 +210,10 @@
             display: flex;
             gap: 6px;
         }
+        .selection-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+        .selection-toolbar input[type="checkbox"],
+        .selection-cell input[type="checkbox"] { width:18px; height:18px; cursor:pointer; }
+        .selection-cell { width:42px; text-align:center; }
         .btn-tabla {
             padding: 6px 12px;
             font-size: 0.8rem;
@@ -221,21 +230,29 @@
             table { font-size: 0.8rem; }
             .puertos-detalles { overflow: visible; padding: 10px; }
             .fila-equipo { break-inside: avoid; }
+            body.printing-selected #tabla-cuerpo tr.fila-equipo:not(.print-selected),
+            body.printing-selected #tabla-cuerpo tr.detalle-equipo:not(.print-selected) { display:none !important; }
         }
     </style>
-    <link rel="stylesheet" href="assets/css/netmap_global.css">
+    <link rel="stylesheet" href="assets/css/netmap_global.css?v=<?= filemtime(__DIR__ . '/assets/css/netmap_global.css') ?>">
 </head>
 <body>
 
     <div class="container">
         <div class="header-flex">
-            <h2>Inventario y Listado de Equipos de Red</h2>
+            <h2>Inventario y Listado de Equipos de <?= $netmapModuleKey === 'fibra' ? 'Fibra' : 'Red' ?></h2>
             <div class="botones-accion no-print">
-                <a href="equipos_agregar.php" class="btn btn-verde">+ Agregar Equipo</a>
+                <a href="equipos_agregar.php<?= $moduleQuery ?>" class="btn btn-verde">+ Agregar Equipo</a>
                 <button onclick="expandirContraerTodos()" id="btn-expandir-todos" class="btn btn-gris">Expandir todos</button>
                 <button onclick="window.print()" class="btn">Imprimir Vista Actual</button>
-                <a href="index.html" class="btn btn-gris">Inicio</a>
+                <button type="button" id="printSelected" class="btn" disabled>Imprimir seleccionados</button>
+                <button type="button" id="deleteSelected" class="btn btn-rojo" disabled>Borrar seleccionados</button>
+                <a href="index.php<?= $moduleQuery ?>" class="btn btn-gris">Inicio</a>
             </div>
+        </div>
+        <div class="selection-toolbar no-print">
+            <span id="selectionCount" aria-live="polite">0 seleccionados</span>
+            <button type="button" id="clearSelection" class="btn btn-gris" disabled>Limpiar selección</button>
         </div>
 
         <div class="filtros-container no-print">
@@ -307,6 +324,7 @@
         <table>
             <thead>
                 <tr>
+                    <th class="no-print selection-cell"><input type="checkbox" id="selectAllVisible" aria-label="Seleccionar todos los equipos visibles"></th>
                     <th class="sortable" onclick="ordenarPor('sede')">Ubicación (Sede / Piso) ↕</th>
                     <th class="sortable" onclick="ordenarPor('tipo')">Tipo / Nombre del Equipo ↕</th>
                     <th class="sortable" onclick="ordenarPor('marca')">Marca y Modelo / Serial ↕</th>
@@ -320,7 +338,7 @@
             </thead>
             <tbody id="tabla-cuerpo">
                 <tr>
-                    <td colspan="9" style="text-align: center; color: #7f8c8d;">Cargando registros...</td>
+                    <td colspan="10" style="text-align: center; color: #7f8c8d;">Cargando registros...</td>
                 </tr>
             </tbody>
         </table>
@@ -328,8 +346,15 @@
 
     <script>
         let listaEquiposGlobal = []; 
+        const equiposSeleccionados = new Set();
         let ordenActual = { columna: 'id', asc: false };
         let ordenFechaSeleccionado = 'id-desc';
+        const moduleKey = <?= json_encode($netmapModuleKey) ?>;
+        const moduleUrl = path => {
+            const url = new URL(path, location.href);
+            if (moduleKey === 'fibra') url.searchParams.set('modulo', 'fibra');
+            return url.pathname + url.search + url.hash;
+        };
         function escapeHtml(valor) {
             return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -343,7 +368,7 @@
 
         async function cargarCatalogosFiltros() {
             try {
-                let res = await fetch("api/obtener_catalogos.php");
+                let res = await fetch(moduleUrl("api/obtener_catalogos.php"));
                 let catalogos = await res.json();
 
                 let selectSede = document.getElementById("filtro-sede");
@@ -369,12 +394,12 @@
 
         async function cargarListadoEquipos() {
             try {
-                let respuesta = await fetch("api/obtener_equipos_detallados.php");
+                let respuesta = await fetch(moduleUrl("api/obtener_equipos_detallados.php"));
                 listaEquiposGlobal = await respuesta.json();
                 filtrarYMostrar();
             } catch (error) {
                 console.error("Error al cargar el listado:", error);
-                document.getElementById("tabla-cuerpo").innerHTML = `<tr><td colspan="9" style="text-align: center; color: #e74c3c;">Error al conectar con el servidor.</td></tr>`;
+                document.getElementById("tabla-cuerpo").innerHTML = `<tr><td colspan="10" style="text-align: center; color: #e74c3c;">Error al conectar con el servidor.</td></tr>`;
             }
         }
 
@@ -472,7 +497,8 @@
             tbody.innerHTML = "";
 
             if (equipos.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: #7f8c8d;">No se encontraron registros que coincidan con los filtros seleccionados.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #7f8c8d;">No se encontraron registros que coincidan con los filtros seleccionados.</td></tr>`;
+                actualizarSeleccionUI();
                 return;
             }
 
@@ -485,7 +511,8 @@
                 let nombreDisplay = escapeHtml(eq.nombre_equipo || 'Sin nombre asignado');
 
                 tbody.innerHTML += `
-                    <tr class="fila-equipo" onclick="togglePuertos(${id}, event)">
+                    <tr class="fila-equipo" data-equipo-id="${id}" onclick="togglePuertos(${id}, event)">
+                        <td class="no-print selection-cell" onclick="event.stopPropagation()"><input type="checkbox" class="equipo-seleccion" data-id="${id}" aria-label="Seleccionar equipo ${nombreDisplay}" ${equiposSeleccionados.has(id) ? 'checked' : ''}></td>
                         <td>
                             <strong style="font-size: 1rem; color: #2c3e50;">${escapeHtml(eq.nombre_sede || 'Sede sin asignar')}</strong><br>
                             <span class="badge" style="background:#e2e8f0; color:#334155;"> ${escapeHtml(eq.numero_piso || '—')}</span>
@@ -510,13 +537,13 @@
                         </td>
                         <td class="no-print" onclick="event.stopPropagation()">
                             <div class="acciones-td">
-                                <a href="equipos_editar_puertos.php?id=${id}" class="btn-tabla btn">Editar</a>
+                                <a href="${moduleUrl(`equipos_editar_puertos.php?id=${id}`)}" class="btn-tabla btn">Editar</a>
                                 <button onclick="eliminarEquipo(${id})" class="btn-tabla btn-rojo" style="border:none; cursor:pointer;">Eliminar</button>
                             </div>
                         </td>
                     </tr>
-                    <tr id="desplegable-${id}" style="display: none;">
-                        <td colspan="9" style="padding: 0;">
+                    <tr id="desplegable-${id}" class="detalle-equipo" data-equipo-id="${id}" style="display: none;">
+                        <td colspan="10" style="padding: 0;">
                             <div class="puertos-detalles" id="contenido-puertos-${id}">
                                 <p style="margin:0; font-size: 0.85rem; color: #64748b;">Cargando puertos y auditoría...</p>
                             </div>
@@ -524,6 +551,69 @@
                     </tr>
                 `;
             });
+            actualizarSeleccionUI();
+        }
+
+        function actualizarSeleccionUI() {
+            const count = equiposSeleccionados.size;
+            document.getElementById("selectionCount").textContent = `${count} seleccionado${count === 1 ? '' : 's'}`;
+            document.getElementById("printSelected").disabled = count === 0;
+            document.getElementById("deleteSelected").disabled = count === 0;
+            document.getElementById("clearSelection").disabled = count === 0;
+            const visible = [...document.querySelectorAll("#tabla-cuerpo .equipo-seleccion")];
+            const checkedVisible = visible.filter(checkbox => equiposSeleccionados.has(Number(checkbox.dataset.id))).length;
+            const selectAll = document.getElementById("selectAllVisible");
+            selectAll.checked = visible.length > 0 && checkedVisible === visible.length;
+            selectAll.indeterminate = checkedVisible > 0 && checkedVisible < visible.length;
+        }
+
+        function imprimirSeleccionados() {
+            if (!equiposSeleccionados.size) return;
+            const selectedIds = new Set(equiposSeleccionados);
+            renderizarTabla(listaEquiposGlobal.filter(equipo => selectedIds.has(Number(equipo.id_equipo))));
+            document.querySelectorAll("#tabla-cuerpo tr.fila-equipo").forEach(row => {
+                const selected = selectedIds.has(Number(row.dataset.equipoId));
+                row.classList.toggle("print-selected", selected);
+                const detail = document.getElementById(`desplegable-${row.dataset.equipoId}`);
+                if (detail) detail.classList.toggle("print-selected", selected);
+            });
+            const cleanup = () => {
+                document.body.classList.remove("printing-selected");
+                document.querySelectorAll("#tabla-cuerpo .print-selected").forEach(row => row.classList.remove("print-selected"));
+                window.removeEventListener("afterprint", cleanup);
+                filtrarYMostrar();
+            };
+            window.addEventListener("afterprint", cleanup);
+            document.body.classList.add("printing-selected");
+            try { window.print(); }
+            catch (error) { cleanup(); throw error; }
+        }
+
+        async function eliminarSeleccionados() {
+            const ids = [...equiposSeleccionados];
+            if (!ids.length) return;
+            const nombres = listaEquiposGlobal
+                .filter(equipo => ids.includes(Number(equipo.id_equipo)))
+                .map(equipo => equipo.nombre_equipo || equipo.nombre_tipo || `Equipo ${equipo.id_equipo}`);
+            if (!confirm(`¿Borrar ${ids.length} equipos seleccionados?\n\nSe eliminarán también sus puertos y enlaces asociados:\n• ${nombres.slice(0, 8).join('\n• ')}${nombres.length > 8 ? `\n• …y ${nombres.length - 8} más` : ''}`)) return;
+            const button = document.getElementById("deleteSelected");
+            button.disabled = true;
+            try {
+                const response = await fetch(moduleUrl("api/eliminar_equipo.php"), {
+                    method: "POST",
+                    headers: {"Content-Type":"application/json","Accept":"application/json"},
+                    body: JSON.stringify({id_equipos: ids})
+                });
+                const result = await response.json();
+                if (!response.ok || result.estado !== "ok") throw new Error(result.mensaje || "No se pudieron borrar los equipos.");
+                result.ids_eliminados.forEach(id => equiposSeleccionados.delete(Number(id)));
+                await cargarListadoEquipos();
+                alert(result.mensaje);
+            } catch (error) {
+                alert(error.message || "No se pudo completar el borrado en lote.");
+            } finally {
+                actualizarSeleccionUI();
+            }
         }
 
         function obtenerFechaComparable(valor) {
@@ -577,7 +667,7 @@
                 </div>` : "";
 
             try {
-                const res = await fetch(`api/obtener_puertos_equipo.php?id_equipo=${encodeURIComponent(idEquipo)}`);
+                const res = await fetch(moduleUrl(`api/obtener_puertos_equipo.php?id_equipo=${encodeURIComponent(idEquipo)}`));
                 if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
                 const puertos = await res.json();
 
@@ -591,7 +681,7 @@
                     <strong style="font-size:0.9rem; color:#2c3e50; display:block; margin-bottom:6px;">Puertos y Enlaces Físicos:</strong>
                     <table class="tabla-puertos"><thead><tr>
                         <th>N° Puerto</th><th>Tipo de puerto</th><th>Alcance</th><th>Estado</th>
-                        <th>Conectado a (Equipo Destino)</th><th>Puerto Destino</th>
+                        <th>Conectado a (Equipo Destino)</th><th>Puerto Destino</th><th>Velocidad del enlace</th>
                         <th>Creación del puerto</th><th>Modificación del puerto</th>
                     </tr></thead><tbody>`;
 
@@ -604,9 +694,10 @@
                         : estado === "DANADO" ? "badge-danado"
                         : "badge-ocupado";
                     const destinoInfo = p.equipo_destino
-                        ? `<a class="linked-device" href="equipos_editar_puertos.php?id=${encodeURIComponent(Number(p.id_equipo_conectado))}" onclick="event.stopPropagation()">${escapeHtml(p.equipo_destino)}</a>`
+                        ? `<a class="linked-device" href="${moduleUrl(`equipos_editar_puertos.php?id=${encodeURIComponent(Number(p.id_equipo_conectado))}`)}" onclick="event.stopPropagation()">${escapeHtml(p.equipo_destino)}</a>`
                         : `<span style="color:#94a3b8; font-style:italic;">Sin enlace</span>`;
                     const puertoDestinoInfo = p.puerto_destino ? `Puerto #${p.puerto_destino}` : "-";
+                    const velocidadInfo = p.velocidad_mbps ? `${escapeHtml(p.velocidad_mbps)} Mbps` : "Sin registrar";
                     const esFibra = String(p.medio || "UTP").toUpperCase() === "FIBRA";
                     const medioHtml = `<span class="media-tag ${esFibra ? 'fiber' : 'ethernet'}">${esFibra ? 'Fibra óptica' : 'Red / Ethernet'}</span>`;
                     htmlPuertos += `<tr>
@@ -614,7 +705,7 @@
                         <td>${medioHtml}</td>
                         <td>${escapeHtml(p.alcance || "LAN")}</td>
                         <td><span class="badge ${claseEstado}">${escapeHtml(estado)}</span></td>
-                        <td>${destinoInfo}</td><td>${escapeHtml(puertoDestinoInfo)}</td>
+                        <td>${destinoInfo}</td><td>${escapeHtml(puertoDestinoInfo)}</td><td>${velocidadInfo}</td>
                         <td>${escapeHtml(formatearFecha(p.fecha_creacion) === "No disponible" ? "Pendiente de implementar" : formatearFecha(p.fecha_creacion))}</td>
                         <td>${escapeHtml(formatearFecha(p.fecha_actualizacion) === "No disponible" ? "Pendiente de implementar" : formatearFecha(p.fecha_actualizacion))}</td>
                     </tr>`;
@@ -655,7 +746,7 @@
         async function eliminarEquipo(id) {
             if (confirm("¿Estás seguro de eliminar este equipo? Se borrarán también sus puertos y conexiones asociadas.")) {
                 try {
-                    let res = await fetch("api/eliminar_equipo.php", {
+                    let res = await fetch(moduleUrl("api/eliminar_equipo.php"), {
                         method: "POST",
                         headers: { "Content-Type": "application/json", "Accept": "application/json" },
                         body: JSON.stringify({ id_equipo: Number(id) })
@@ -664,6 +755,7 @@
                     if (!res.ok || resultado.estado !== "ok") {
                         throw new Error(resultado.mensaje || "No se pudo eliminar el equipo.");
                     }
+
                     if (resultado.estado === "ok") {
                         alert(resultado.mensaje);
                         cargarListadoEquipos();
@@ -671,14 +763,39 @@
                         alert("Error: " + resultado.mensaje);
                     }
                 } catch (err) {
-                    alert("No se pudo conectar con el servidor.");
+                    alert(err.message || "No se pudo conectar con el servidor.");
                 }
             }
         }
 
+        document.getElementById("tabla-cuerpo").addEventListener("change", event => {
+            const checkbox = event.target.closest(".equipo-seleccion");
+            if (!checkbox) return;
+            const id = Number(checkbox.dataset.id);
+            if (checkbox.checked) equiposSeleccionados.add(id);
+            else equiposSeleccionados.delete(id);
+            actualizarSeleccionUI();
+        });
+        document.getElementById("selectAllVisible").addEventListener("change", event => {
+            document.querySelectorAll("#tabla-cuerpo .equipo-seleccion").forEach(checkbox => {
+                const id = Number(checkbox.dataset.id);
+                if (event.target.checked) equiposSeleccionados.add(id);
+                else equiposSeleccionados.delete(id);
+                checkbox.checked = event.target.checked;
+            });
+            actualizarSeleccionUI();
+        });
+        document.getElementById("printSelected").addEventListener("click", imprimirSeleccionados);
+        document.getElementById("deleteSelected").addEventListener("click", eliminarSeleccionados);
+        document.getElementById("clearSelection").addEventListener("click", () => {
+            equiposSeleccionados.clear();
+            document.querySelectorAll("#tabla-cuerpo .equipo-seleccion").forEach(checkbox => { checkbox.checked = false; });
+            actualizarSeleccionUI();
+        });
+
         init();
     </script>
-    <script src="assets/js/netmap_global.js" defer></script>
+    <script src="assets/js/netmap_global.js?v=<?= filemtime(__DIR__ . '/assets/js/netmap_global.js') ?>" defer></script>
 </body>
 </html>
 

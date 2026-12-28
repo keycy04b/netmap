@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
+require_once dirname(__DIR__) . '/includes/require_red_module.php';
 
 $sql = "
     SELECT
@@ -22,6 +23,7 @@ $sql = "
     INNER JOIN tipos_equipo t ON t.id_tipo_equipo = e.id_tipo_equipo
     INNER JOIN pisos p ON p.id_piso = e.id_piso
     INNER JOIN sedes s ON s.id_sede = p.id_sede
+    WHERE t.id_modulo = " . (int)$netmapModuleId . "
     ORDER BY s.nombre_sede, p.numero_piso, e.nombre_equipo
 ";
 
